@@ -126,6 +126,15 @@
   .paper.cw-dragging { user-select: none; }
   .paper .milkdown table.cw-fixed { table-layout: fixed; width: 100%; }
   .paper .milkdown table.cw-fixed th, .paper .milkdown table.cw-fixed td { overflow-wrap: anywhere; }
+  /* 脚注：本文中の番号と、文書の最後の脚注の中身 */
+  .paper .milkdown sup[data-type="footnote_reference"] { color: var(--rust, #a5452a); font-family: var(--mono, monospace); font-size: 0.7em; font-weight: 700; padding: 0 0.15em; }
+  .paper .milkdown sup[data-type="footnote_reference"]::before { content: '['; }
+  .paper .milkdown sup[data-type="footnote_reference"]::after { content: ']'; }
+  .paper .milkdown dl[data-type="footnote_definition"] { display: flex; gap: 0.6em; margin: 0.4em 0; padding: 0.3em 0 0.3em 0.8em; border-left: 3px solid var(--rust, #a5452a); font-size: 15px; line-height: 1.8; }
+  .paper .milkdown dl[data-type="footnote_definition"] dt { flex: none; font-family: var(--mono, monospace); font-weight: 700; color: var(--rust, #a5452a); }
+  .paper .milkdown dl[data-type="footnote_definition"] dt::before { content: '注'; }
+  .paper .milkdown dl[data-type="footnote_definition"] dd { flex: 1; margin: 0; min-width: 0; }
+  .paper .milkdown dl[data-type="footnote_definition"] dd p { font-size: 15px; margin: 0; }
 
   iframe.preview { flex: 1; width: 100%; border: 0; background: #fff; }
 

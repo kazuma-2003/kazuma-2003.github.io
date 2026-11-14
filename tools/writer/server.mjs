@@ -36,7 +36,11 @@ const BLOG = `http://localhost:${BLOG_PORT}`;
 const SITE = 'https://kazuma-2003.github.io';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const execGit = promisify(execFile);
-const git = (...args) => execGit('git', args, { cwd: ROOT });
+const git = (...args) => execGit('git', args, { cwd: ROOT }).catch((e) => {
+  // 失敗の理由が分かるよう、終了コードを添える（Windows で子プロセスが起動できないときは stderr が空になる）
+  e.message = `${e.message.trim()}（git の終了コード ${e.code}）`;
+  throw e;
+});
 
 mkdirSync(PRIVATE, { recursive: true });
 
@@ -112,8 +116,15 @@ function categories() {
 }
 
 // 公開中の記事のうち、手元で変更してまだ公開に反映していないもの
+// 一覧の「未反映」の印のためだけに使うので、git が失敗しても一覧は出す（印が付かないだけ）。
 async function pendingChanges() {
-  const { stdout } = await git('status', '--porcelain', '--untracked-files=all', '--', 'src/content/posts', 'public/images');
+  let stdout;
+  try {
+    ({ stdout } = await git('status', '--porcelain', '--untracked-files=all', '--', 'src/content/posts', 'public/images'));
+  } catch (e) {
+    console.warn(`  記事の変更状況を確かめられませんでした：${e.message}`);
+    return new Set();
+  }
   const set = new Set();
   for (const line of stdout.split('\n')) {
     const p = line.slice(3).trim().replace(/^"|"$/g, '');
@@ -243,6 +254,17 @@ function send(res, status, body, type = 'application/json; charset=utf-8') {
 class UserError extends Error {}
 
 const api = {
+  // 起動時に「もう動いている管理画面があるか」を確かめる（git などを使わない軽い応答）
+  async 'GET /api/ping'() {
+    return { ok: true, pid: process.pid };
+  },
+
+  // 新しく起動した管理画面が、調子の悪い古い管理画面を止めるときに使う
+  async 'POST /api/shutdown'() {
+    setTimeout(() => { stopDev(); process.exit(0); }, 200);
+    return { ok: true };
+  },
+
   async 'GET /api/meta'() {
     const posts = await listPosts();
     return { categories: categories(), tags: [...new Set(posts.flatMap((p) => p.tags))], today: today(), site: SITE, blog: BLOG };
@@ -504,15 +526,27 @@ const server = createServer(async (req, res) => {
 
 // 確認用サーバー（プレビュー・公開前の表示確認に使う）が動いているか。ページの描画は遅いことがあるので、
 // HTTP ではなく「ポートが開いているか」で判定する（遅いだけのサーバーを止まっていると誤判定しないため）。
-function blogPortOpen() {
+function portOpen(port) {
   return new Promise((resolve) => {
     // localhost は IPv6（::1）で待ち受けることがあるので、両方を試す名前で問い合わせる
-    const sock = createConnection({ host: 'localhost', port: BLOG_PORT, autoSelectFamily: true });
+    const sock = createConnection({ host: 'localhost', port, autoSelectFamily: true });
     const done = (v) => { sock.destroy(); resolve(v); };
     sock.once('connect', () => done(true));
     sock.once('error', () => done(false));
     sock.setTimeout(2000, () => done(false));
   });
+}
+
+// 管理画面のポートで待ち受けているのが、このブログの管理画面（server.mjs）ならその PID を返す。
+// 古い版の管理画面は /api/shutdown を持たないので、そのときはこの PID を止める。
+async function adminPid() {
+  const { stdout } = await promisify(execFile)('netstat', ['-ano', '-p', 'TCP']).catch(() => ({ stdout: '' }));
+  const line = stdout.split('\n').find((l) => /LISTENING/.test(l) && new RegExp(`:${PORT}\\s`).test(l));
+  const pid = line?.trim().split(/\s+/).pop();
+  if (!pid || !/^\d+$/.test(pid)) return null;
+  const { stdout: cmd } = await promisify(execFile)('powershell', ['-NoProfile', '-Command',
+    `(Get-CimInstance Win32_Process -Filter 'ProcessId=${pid}').CommandLine`]).catch(() => ({ stdout: '' }));
+  return /tools[\\/]writer[\\/]server\.mjs/.test(cmd) ? Number(pid) : null;
 }
 
 // 確認用サーバーが止まっていれば起動し直す（起動時・定期的・プレビューや公開の前に呼ぶ）。
@@ -521,13 +555,13 @@ let dev = null;
 let starting = null;
 function ensureBlog() {
   starting ??= (async () => {
-    if (await blogPortOpen()) return true;
+    if (await portOpen(BLOG_PORT)) return true;
     if (!dev || dev.exitCode !== null) {
       console.log('  ブログの確認用サーバーを起動しています…');
       dev = spawn(`npm run dev -- --port ${BLOG_PORT}`, { cwd: ROOT, shell: true, stdio: 'ignore' });
     }
     for (let i = 0; i < 120; i++) {
-      if (await blogPortOpen()) return true;
+      if (await portOpen(BLOG_PORT)) return true;
       await sleep(500);
     }
     return false;
@@ -537,16 +571,25 @@ function ensureBlog() {
 
 const openBrowser = () => { if (!process.argv.includes('--no-open')) execFile('cmd', ['/c', 'start', '', `http://localhost:${PORT}`]); };
 
-// すでに起動していれば（ブログの歯車を2回押したときなど）、その画面を開くだけにする
-try {
-  if ((await fetch(`http://localhost:${PORT}/api/meta`)).ok) {
-    console.log('  管理画面はすでに起動しています。ブラウザで開きます。');
-    openBrowser();
-    rmSync(STAGING, { recursive: true, force: true });
-    await sleep(1500);
-    process.exit(0);
+// すでに起動していれば（ブログの歯車を2回押したときなど）、その画面を開くだけにする。
+// 動いてはいるが調子が悪い（長く動かしているうちに git などが起動できなくなった等）ときは、止めて起動し直す。
+const ask = (path, opts) => fetch(`http://localhost:${PORT}${path}`, { signal: AbortSignal.timeout(5000), ...opts }).catch(() => null);
+const oldMeta = await ask('/api/meta');
+if (oldMeta?.ok) {
+  console.log('  管理画面はすでに起動しています。ブラウザで開きます。');
+  openBrowser();
+  rmSync(STAGING, { recursive: true, force: true });
+  await sleep(1500);
+  process.exit(0);
+}
+if (oldMeta || (await portOpen(PORT))) {
+  console.log('  前に起動した管理画面が正しく動いていないので、止めて起動し直します…');
+  const pid = await adminPid();
+  if (!(await ask('/api/shutdown', { method: 'POST' }))?.ok && pid) {
+    await promisify(execFile)('taskkill', ['/pid', String(pid), '/T', '/F']).catch(() => {});
   }
-} catch { /* まだ起動していない */ }
+  for (let i = 0; i < 20 && (await portOpen(PORT)); i++) await sleep(500);
+}
 
 if (!existsSync(join(HERE, 'dist', 'editor.js'))) {
   console.log('  エディタを準備しています…');
@@ -562,6 +605,14 @@ const stopDev = () => {
 process.on('SIGINT', () => { stopDev(); process.exit(0); });
 process.on('exit', stopDev);
 
+server.on('error', (e) => {
+  console.error('');
+  console.error(e.code === 'EADDRINUSE'
+    ? `  ポート ${PORT} を別のプログラムが使っているため、管理画面を起動できませんでした。
+  前に開いた黒い画面が残っていれば閉じてから、もう一度起動してください。`
+    : `  管理画面を起動できませんでした：${e.message}`);
+  process.exit(1);
+});
 server.listen(PORT, '127.0.0.1', async () => {
   await ensureBlog();
   console.log('');

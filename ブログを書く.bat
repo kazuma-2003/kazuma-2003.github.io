@@ -7,3 +7,8 @@ if not exist node_modules (
   call npm install
 )
 node tools\writer\server.mjs
+if errorlevel 1 (
+  echo.
+  echo 管理画面が止まりました。上のメッセージを確認してください。
+  pause
+)

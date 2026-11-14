@@ -360,6 +360,13 @@ section.block { padding: 80px 0; border-bottom: 1.5px solid var(--ink); }
 .prose .footnotes { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 2px solid var(--ink); font-size: 0.9rem; line-height: 1.8; color: var(--ink-2); }
 .prose .footnotes h2 { font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; color: var(--rust); border: 0; padding: 0; margin: 0 0 0.6rem; }
 .prose sup a { text-decoration: none; font-family: var(--mono); font-weight: 600; padding: 0 0.15em; }
+.prose .refs { margin-top: 3.5rem; padding-top: 1.2rem; border-top: 2px solid var(--ink); font-size: 0.9rem; line-height: 1.8; color: var(--ink-2); }
+.prose .footnotes + .refs { margin-top: 2.2rem; }
+.prose .refs > :is(h2, h3, h4) { font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; color: var(--rust); border: 0; padding: 0; margin: 0 0 0.6rem; }
+.prose .refs > :is(h2, h3, h4)::before { content: none; }
+.prose .refs ul { list-style: none; padding-left: 0; }
+.prose .refs li { padding-left: 2em; text-indent: -2em; margin: 0.25em 0; }
+.prose .refs li::before { content: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* データセット（Zenodo） */
