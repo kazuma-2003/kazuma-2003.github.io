@@ -39,9 +39,9 @@ const JA = {
   },
   [Crepe.Feature.ImageBlock]: {
     inlineUploadButton: '画像を選ぶ',
-    inlineUploadPlaceholderText: 'または画像の URL を貼り付け',
+    inlineUploadPlaceholderText: 'または画像そのもの・画像の URL を貼り付け（Ctrl+V）',
     blockUploadButton: '画像を選ぶ',
-    blockUploadPlaceholderText: 'または画像の URL を貼り付け',
+    blockUploadPlaceholderText: 'または画像そのもの・画像の URL を貼り付け（Ctrl+V）',
     blockCaptionPlaceholderText: '図の説明',
     blockConfirmButton: '確定',
   },

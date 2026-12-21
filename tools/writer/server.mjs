@@ -17,7 +17,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, dirname, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { convertDocx, MEDIA } from './convert.mjs';
 import { plainText } from '../../src/plain-text.mjs';
 
@@ -162,10 +162,13 @@ function settleImages(slug, body) {
     const src = join(STAGING, id, decodeURIComponent(name));
     if (!existsSync(src)) return all;
     mkdirSync(dir, { recursive: true });
-    let out = decodeURIComponent(name).replace(/[^\w.-]/g, '_');
-    const stem = out.replace(/\.[^.]+$/, ''), ext = extname(out);
-    for (let n = 2; existsSync(join(dir, out)) && readFileSync(join(dir, out)).compare(readFileSync(src)) !== 0; n++) out = `${stem}-${n}${ext}`;
-    copyFileSync(src, join(dir, out));
+    // 名前に中身のハッシュを付ける。クリップボードの画像はどれも image.png なので、同じ名前で上書きすると
+    // ブラウザや GitHub Pages のキャッシュに古い画像が残り、差し替えた画像が表示されないため。
+    const safe = decodeURIComponent(name).replace(/[^\w.-]/g, '_');
+    const ext = extname(safe), stem = safe.slice(0, safe.length - ext.length).replace(/-\d{14}$/, '') || 'image';
+    const hash = createHash('sha256').update(readFileSync(src)).digest('hex').slice(0, 8);
+    const out = `${stem}-${hash}${ext}`;
+    if (!existsSync(join(dir, out))) copyFileSync(src, join(dir, out));
     return `/images/${slug}/${out}`;
   });
   if (existsSync(dir)) {

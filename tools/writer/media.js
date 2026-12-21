@@ -13,23 +13,19 @@ export const X_POST = /^https?:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/(\w{1,
 
 const imageFiles = (dt) => [...(dt?.files ?? [])].filter((f) => f.type.startsWith('image/'));
 
-// クリップボードの画像の名前（スクリーンショットは "image.png" になるので、日時を付けて区別する）
-function named(file) {
-  if (file.name && file.name !== 'image.png') return file;
-  const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
-  const stamp = new Date().toISOString().replace(/\D/g, '').slice(0, 14);
-  return new File([file], `image-${stamp}.${ext}`, { type: file.type });
-}
-
 // 画像を、今の段落の後ろ（空の段落ならその場所）に図として入れる
 async function insertImages(view, files, upload) {
   for (const file of files) {
-    const src = await upload(named(file));
+    const src = await upload(file);
     const { state } = view;
     const node = state.schema.nodes['image-block'].create({ src });
     const { $from } = state.selection;
     const tr = state.tr;
-    if ($from.depth >= 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0) {
+    const sel = state.selection.node;
+    if (sel && sel.type.name === 'image-block' && !sel.attrs.src) {
+      // 中身のない画像の枠（「/」→画像）を選んでいるときは、その枠に入れる
+      tr.replaceWith(state.selection.from, state.selection.to, node);
+    } else if ($from.depth >= 1 && $from.parent.type.name === 'paragraph' && $from.parent.content.size === 0) {
       tr.replaceWith($from.before(), $from.after(), node);
     } else {
       const at = $from.depth >= 1 ? $from.after(1) : state.selection.to;
@@ -80,6 +76,29 @@ export const mediaPlugin = (upload) => $prose(() => new Plugin({
   state: {
     init: (_, state) => postDecorations(state.doc),
     apply: (tr, old) => (tr.docChanged ? postDecorations(tr.doc) : old),
+  },
+  // 画像の枠の「リンクを貼り付け」の欄はエディタの外の扱いになり、下の paste が呼ばれない。
+  // そこで画像を貼ったときは、その枠に画像を入れる。
+  view(view) {
+    const onPaste = (event) => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement)) return;
+      const box = input.closest('.milkdown-image-block');
+      const files = imageFiles(event.clipboardData);
+      if (!box || !view.dom.contains(box) || !files.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      upload(files[0]).then((src) => {
+        let at = null;
+        view.state.doc.descendants((node, pos) => {
+          if (at === null && node.type.name === 'image-block' && view.nodeDOM(pos) === box) at = pos;
+          return at === null;
+        });
+        if (at !== null) view.dispatch(view.state.tr.setNodeAttribute(at, 'src', src));
+      }).catch((e) => alert(`画像を貼り付けられませんでした：${e.message}`));
+    };
+    view.dom.addEventListener('paste', onPaste, true);
+    return { destroy: () => view.dom.removeEventListener('paste', onPaste, true) };
   },
   props: {
     decorations(state) { return this.getState(state); },
