@@ -340,6 +340,10 @@ section.block { padding: 80px 0; border-bottom: 1.5px solid var(--ink); }
 .prose img { display: block; max-width: 100%; height: auto; margin: 1.5em auto; }
 .prose figure { margin: 2.2em 0; }
 .prose figure img { margin: 0 auto; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--paper-3); }
+.prose figure.x-embed { display: flex; justify-content: center; }
+.prose figure.x-embed .twitter-tweet { margin: 0 !important; }
+/* X の読み込み用スクリプトが動かないときに見える、ポストへのリンクの枠 */
+.prose figure.x-embed blockquote.twitter-tweet { flex: 0 1 550px; padding: 1em 1.2em; border: 2px solid var(--ink); box-shadow: 6px 6px 0 var(--paper-3); font-style: normal; }
 .prose figcaption { margin-top: 0.9em; text-align: center; font-family: var(--mono); font-size: 12.5px; color: var(--muted); line-height: 1.6; letter-spacing: 0.04em; }
 .prose :not(pre) > code { font-family: var(--mono); font-size: 0.85em; background: var(--code-bg); padding: 0.1em 0.4em; border-radius: 3px; }
 .prose pre { font-size: 0.85rem; line-height: 1.6; padding: 1em 1.2em; border: 1.5px solid var(--ink); overflow-x: auto; font-family: var(--mono); }

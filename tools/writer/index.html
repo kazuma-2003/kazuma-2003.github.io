@@ -134,6 +134,9 @@
   .paper .milkdown dl[data-type="footnote_definition"] dt { flex: none; font-family: var(--mono, monospace); font-weight: 700; color: var(--rust, #a5452a); }
   .paper .milkdown dl[data-type="footnote_definition"] dt::before { content: '注'; }
   .paper .milkdown dl[data-type="footnote_definition"] dd { flex: 1; margin: 0; min-width: 0; }
+  /* X のポストの URL だけの段落（公開時にポストの埋め込みになる） */
+  .paper .milkdown .ProseMirror p.x-post { margin: 1em 0; padding: 0.8em 1em; border: 2px solid var(--ink, #1d1a16); border-radius: 4px; font-size: 14px; word-break: break-all; }
+  .paper .milkdown .ProseMirror p.x-post::before { content: '𝕏 ポストの埋め込み ' attr(data-user); display: block; margin-bottom: 0.2em; font-family: var(--mono, monospace); font-size: 12px; font-weight: 700; color: var(--rust, #a5452a); }
   .paper .milkdown dl[data-type="footnote_definition"] dd p { font-size: 15px; margin: 0; }
 
   iframe.preview { flex: 1; width: 100%; border: 0; background: #fff; }

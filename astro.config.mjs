@@ -8,6 +8,7 @@ import rehypeLead from './src/plugins/rehype-lead.mjs';
 import rehypeTidy from './src/plugins/rehype-tidy.mjs';
 import rehypeColwidth from './src/plugins/rehype-colwidth.mjs';
 import rehypeRefs from './src/plugins/rehype-refs.mjs';
+import rehypeEmbed from './src/plugins/rehype-embed.mjs';
 import contentRefresh from './src/integrations/content-refresh.mjs';
 
 // 公開先。GitHub のユーザーサイト（リポジトリ名 kazuma-2003.github.io）を想定。
@@ -18,7 +19,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [rehypeKatex, rehypeTidy, rehypeColwidth, rehypeFigure, rehypeLead, rehypeRefs],
+      rehypePlugins: [rehypeKatex, rehypeTidy, rehypeColwidth, rehypeEmbed, rehypeFigure, rehypeLead, rehypeRefs],
       remarkRehype: { footnoteLabel: '脚注', footnoteLabelProperties: { className: ['footnote-label'] }, footnoteBackLabel: '本文に戻る' },
       // 日本語の文章で -- や引用符が勝手に置き換わらないようにする
       smartypants: false,
