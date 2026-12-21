@@ -5,7 +5,7 @@
 // ・X のポスト：ポストの URL を貼ると、その URL だけの段落にする。ブログ側（src/plugins/rehype-embed.mjs）が
 //   その段落をポストの埋め込みに置き換える。エディタでは、その段落を埋め込みの枠として表示する。
 import { editorViewCtx } from '@milkdown/kit/core';
-import { $prose } from '@milkdown/kit/utils';
+import { $prose, $remark } from '@milkdown/kit/utils';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 
@@ -151,3 +151,14 @@ export function buildMediaMenu(builder) {
     },
   });
 }
+
+// 説明（タイトル）のない画像を読み込むと、Markdown の解析結果ではタイトルが null になる。
+// 画像の枠は説明に文字列しか受け付けないため、そのままだと画像が黙って消える
+// （保存後にエディタへ読み込み直したときや、画像のある記事を開いたときに起きていた）。空の文字列にそろえる。
+export const imageTitlePlugin = $remark('blog-image-title', () => () => (tree) => {
+  const walk = (node) => {
+    if ((node.type === 'image' || node.type === 'image-block') && node.title == null) node.title = '';
+    node.children?.forEach(walk);
+  };
+  walk(tree);
+});

@@ -4,7 +4,7 @@ import '@milkdown/crepe/theme/common/style.css';
 import '@milkdown/crepe/theme/classic.css';
 import { editorViewCtx } from '@milkdown/kit/core';
 import { buildMenu, buildToolbar, caretPlugin } from './notes.js';
-import { buildMediaMenu, mediaPlugin } from './media.js';
+import { buildMediaMenu, imageTitlePlugin, mediaPlugin } from './media.js';
 import { attachResizer, currentWidths, extractWidths, injectWidths, restoreWidths, tableWidthsPlugin } from './table-widths.js';
 
 const JA = {
@@ -77,7 +77,7 @@ window.createEditor = async function createEditor(root, markdown, opts) {
   if (opts.onChange) {
     crepe.on((l) => l.markdownUpdated((_ctx, md, prev) => { if (md !== prev) opts.onChange(); }));
   }
-  crepe.editor.use(mediaPlugin(upload)).use(tableWidthsPlugin).use(caretPlugin);
+  crepe.editor.use(imageTitlePlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(caretPlugin);
   await crepe.create();
   const view = () => crepe.editor.action((ctx) => ctx.get(editorViewCtx));
   restoreWidths(view(), widths);
