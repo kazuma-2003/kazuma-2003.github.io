@@ -120,11 +120,12 @@
   .paper .milkdown .ProseMirror { padding: 28px 56px 60px; font-family: var(--serif); font-size: 17px; line-height: 2; }
   .paper .milkdown .ProseMirror h2 { font-size: 22px; }
   .paper .milkdown .ProseMirror h3 { font-size: 18px; }
+  .paper .milkdown .ProseMirror h4 { font-size: 17px; font-weight: 700; }
   .paper .milkdown .ProseMirror p { font-size: 17px; }
-  /* 表の列幅：列の境目をドラッグで変更、ダブルクリックで自動に戻す（table-widths.js） */
+  /* 表の列幅：列の境目をドラッグで変更、ダブルクリックで自動に戻す（table-notes.js） */
   .paper.cw-edge, .paper.cw-edge *, .paper.cw-dragging, .paper.cw-dragging * { cursor: col-resize !important; }
   .paper.cw-dragging { user-select: none; }
-  /* 画像のタイトル（tools/writer/figures.js）。番号と記入欄を画像の下に中揃えで出す */
+  /* 画像と表のタイトル（tools/writer/figures.js）。番号と記入欄を画像の下・表の上に中揃えで出す */
   .paper .milkdown .milkdown-image-block .operation, .paper .milkdown .milkdown-image-block > .caption-input { display: none; }
   .paper .milkdown .fig-title { display: flex; justify-content: center; align-items: flex-start; gap: 1em; margin: 8px 0 4px; font-family: var(--serif); font-size: 14px; line-height: 1.7; }
   .paper .milkdown .fig-title[hidden] { display: none; }
@@ -135,6 +136,16 @@
   .paper .milkdown .fig-title .fig-box::after, .paper .milkdown .fig-title textarea { grid-area: 1 / 1; min-width: 0; padding: 0 2px; border: 0; font: inherit; letter-spacing: inherit; text-align: center; }
   .paper .milkdown .fig-title textarea { width: 0; min-width: 100%; min-height: 0; height: 100%; border-radius: 0; resize: none; overflow: hidden; outline: none; background: transparent; color: inherit; overflow-wrap: anywhere; }
   .paper .milkdown .fig-title textarea:focus { box-shadow: 0 1px 0 currentColor; }
+  .paper .milkdown .milkdown-table-block > .fig-title { margin: 4px 0 6px; }
+  /* 目次・図表の目次（tools/writer/toc.js） */
+  .paper .milkdown .toc-box { margin: 1em 0; padding: 0.7em 1.2em; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; font-size: 15px; line-height: 1.8; user-select: none; }
+  .paper .milkdown .toc-box.selected { background: rgba(120, 120, 120, .14); }
+  .paper .milkdown .toc-box .toc-title { font-weight: 700; letter-spacing: 0.2em; }
+  .paper .milkdown .toc-box .toc-empty { font-size: 14px; opacity: .6; }
+  .paper .milkdown .toc-box ul { list-style: none; margin: 0; padding: 0; }
+  .paper .milkdown .toc-box ul ul { padding-left: 1.5em; }
+  .paper .milkdown .toc-box a { cursor: pointer; text-decoration: none; color: inherit; }
+  .paper .milkdown .toc-box a:hover { text-decoration: underline; }
   .paper .milkdown table.cw-fixed { table-layout: fixed; width: 100%; }
   .paper .milkdown table.cw-fixed th, .paper .milkdown table.cw-fixed td { overflow-wrap: anywhere; }
   /* 脚注：本文中の番号と、文書の最後の脚注の中身 */

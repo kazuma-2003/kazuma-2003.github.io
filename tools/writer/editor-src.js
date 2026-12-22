@@ -5,13 +5,14 @@ import '@milkdown/crepe/theme/classic.css';
 import { editorViewCtx } from '@milkdown/kit/core';
 import { buildMenu, buildToolbar, caretPlugin } from './notes.js';
 import { buildMediaMenu, imageTitlePlugin, mediaPlugin } from './media.js';
-import { figureNumberPlugin, figureView, handCaptionPlugin } from './figures.js';
-import { attachResizer, currentWidths, extractWidths, injectWidths, restoreWidths, tableWidthsPlugin } from './table-widths.js';
+import { figureNumberPlugin, figureView, handCaptionPlugin, tableTitleSchema, tableTitleView } from './figures.js';
+import { buildTocMenu, tocPlugin } from './toc.js';
+import { attachResizer, currentNotes, extractNotes, injectNotes, restoreNotes, tableWidthsPlugin } from './table-notes.js';
 
 const JA = {
   [Crepe.Feature.Placeholder]: { text: '本文を書く（「/」で見出し・表・数式・脚注などを挿入）', mode: 'doc' },
   [Crepe.Feature.BlockEdit]: {
-    buildMenu: (b) => { buildMenu(b); buildMediaMenu(b); },
+    buildMenu: (b) => { buildMenu(b); buildTocMenu(b); buildMediaMenu(b); },
     textGroup: {
       label: '文章',
       text: { label: '本文' },
@@ -56,7 +57,7 @@ const JA = {
  */
 window.createEditor = async function createEditor(root, markdown, opts) {
   const upload = opts.upload;
-  const { markdown: body, widths } = extractWidths(markdown);
+  const { markdown: body, notes } = extractNotes(markdown);
   const crepe = new Crepe({
     root,
     defaultValue: body,
@@ -77,13 +78,13 @@ window.createEditor = async function createEditor(root, markdown, opts) {
   if (opts.onChange) {
     crepe.on((l) => l.markdownUpdated((_ctx, md, prev) => { if (md !== prev) opts.onChange(); }));
   }
-  crepe.editor.use(imageTitlePlugin).use(handCaptionPlugin).use(figureView).use(figureNumberPlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(caretPlugin);
+  crepe.editor.use(imageTitlePlugin).use(handCaptionPlugin).use(tableTitleSchema).use(figureView).use(tableTitleView).use(figureNumberPlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(tocPlugin).use(caretPlugin);
   await crepe.create();
   const view = () => crepe.editor.action((ctx) => ctx.get(editorViewCtx));
-  restoreWidths(view(), widths);
+  restoreNotes(view(), notes);
   attachResizer(root, view, opts.onChange);
   return {
-    getMarkdown: () => injectWidths(crepe.getMarkdown(), currentWidths(view())),
+    getMarkdown: () => injectNotes(crepe.getMarkdown(), currentNotes(view())),
     view, // 動作確認用
     destroy: () => crepe.destroy(),
   };

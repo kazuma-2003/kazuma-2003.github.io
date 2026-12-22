@@ -520,7 +520,7 @@ const api = {
 };
 
 function firstSentence(body) {
-  const para = body.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^(#|!\[|\$\$|>|\||-|\*|\d+\.|<)/.test(s)) ?? '';
+  const para = body.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^(#|!\[|\$\$|>|\||-|\*|\d+\.|<|[［[](?:目次|図表の目次)[］\]]$)/.test(s)) ?? '';
   // 脚注記号・リンク・強調を外し、数式は読める文字に（説明文では数式が組まれないため）
   const t = plainText(para.replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))
     .replace(/[*`]/g, '').replace(/^[\s　]+/, '');
@@ -648,7 +648,7 @@ if (oldMeta || (await portOpen(PORT))) {
 
 // エディタの元のファイルが束ねたものより新しければ（GitHub から新しい変更を取り込んだ後など）、作り直す
 const BUNDLE = join(HERE, 'dist', 'editor.js');
-const editorSources = [...readdirSync(HERE).filter((f) => f.endsWith('.js')).map((f) => join(HERE, f)), join(ROOT, 'src', 'figure-caption.mjs')];
+const editorSources = [...readdirSync(HERE).filter((f) => f.endsWith('.js')).map((f) => join(HERE, f)), ...['figure-caption.mjs', 'toc.mjs', 'plain-text.mjs'].map((f) => join(ROOT, 'src', f))];
 const hasBundle = existsSync(BUNDLE);
 if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDLE).mtimeMs)) {
   console.log('  エディタを準備しています…');
@@ -658,6 +658,15 @@ if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDL
     if (!hasBundle) throw e;
     console.warn(`  エディタを新しくできなかったので、前のもので起動します：${e.message}`);
   }
+}
+
+// 記事の表示の仕組み（プラグイン・設定）が新しくなっていれば、前の仕組みで作った記事の控えを捨てる
+// （Astro はプラグインの中身の変更に気付かず、プレビューが前の見た目のままになるため。控えは自動で作り直される）
+const CACHE = join(ROOT, '.astro', 'data-store.json');
+if (existsSync(CACHE)) {
+  const plugins = join(ROOT, 'src', 'plugins');
+  const files = [join(ROOT, 'astro.config.mjs'), join(ROOT, 'src', 'figure-caption.mjs'), join(ROOT, 'src', 'toc.mjs'), ...readdirSync(plugins).map((f) => join(plugins, f))];
+  if (files.some((f) => statSync(f).mtimeMs > statSync(CACHE).mtimeMs)) rmSync(CACHE, { force: true });
 }
 
 ensureBlog();

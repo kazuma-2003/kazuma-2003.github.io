@@ -1,11 +1,15 @@
+// 表に付ける注記（列幅とタイトル）の読み書きと、列幅の操作。
+// タイトルは表の属性 title に持たせ（figures.js）、Markdown には表の直前の注記 <!-- 表題 … --> として保存する。
+//
 // 表の列幅を、列の境目をドラッグして変えられるようにする。
 // 幅（%）は見出し行のセルの colwidth に持たせ、Markdown には表の直前の注記 <!-- 列幅 30 70 --> として保存する
-// （Markdown の表には列幅を書く場所が無いため）。ブログ側は src/plugins/rehype-colwidth.mjs がこの注記を読む。
+// （Markdown の表には列幅を書く場所が無いため）。ブログ側は src/plugins/rehype-table.mjs がこの注記を読む。
 // 境目をダブルクリックすると列幅の指定を外して自動に戻す。
 import { $prose } from '@milkdown/kit/utils';
 import { Plugin } from '@milkdown/kit/prose/state';
+import { cleanCaption } from '../../src/figure-caption.mjs';
 
-const NOTE = /^(\s*(?:>\s*)*)<!--\s*列幅\s+([\d.\s]+?)\s*-->\s*$/;
+const NOTE = /^\s*(?:>\s*)*<!--\s*(列幅|表題)\s+(.*?)\s*-->\s*$/;
 const ROW = /^\s*(?:>\s*)*\|/;
 const DELIM = /^\s*(?:>\s*)*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 const FENCE = /^\s*(?:>\s*)*(```|~~~)/;
@@ -25,28 +29,35 @@ function tableStarts(lines) {
   return starts;
 }
 
-// 読み込み：注記を取り除き、表ごとの列幅（無ければ null）を返す
-export function extractWidths(markdown) {
+// 読み込み：注記を取り除き、表ごとの { widths, title }（無ければ null と空文字）を返す
+export function extractNotes(markdown) {
   const lines = markdown.split('\n');
-  const widths = [];
+  const notes = [];
   const drop = new Set();
   for (const i of tableStarts(lines)) {
-    const m = (lines[i - 1] ?? '').match(NOTE);
-    widths.push(m ? m[2].split(/\s+/).map(Number) : null);
-    if (m) drop.add(i - 1);
+    const note = { widths: null, title: '' };
+    for (let j = i - 1, m; (m = (lines[j] ?? '').match(NOTE)); j--) {
+      if (m[1] === '列幅') note.widths = m[2].split(/\s+/).map(Number).filter((x) => x > 0);
+      else note.title = cleanCaption(m[2], '表');
+      drop.add(j);
+    }
+    notes.push(note);
   }
-  return { markdown: lines.filter((_, i) => !drop.has(i)).join('\n'), widths };
+  return { markdown: lines.filter((_, i) => !drop.has(i)).join('\n'), notes };
 }
 
-// 保存：表ごとの列幅を注記として表の直前に書き込む
-export function injectWidths(markdown, widths) {
+// 保存：表ごとの列幅とタイトルを注記として表の直前に書き込む
+export function injectNotes(markdown, notes) {
   const lines = markdown.split('\n');
   const starts = tableStarts(lines);
   for (let k = starts.length - 1; k >= 0; k--) {
-    const w = widths[k];
-    if (!w) continue;
+    const { widths, title } = notes[k] ?? {};
     const quote = lines[starts[k]].match(/^\s*(?:>\s*)*/)[0];
-    lines.splice(starts[k], 0, `${quote}<!-- 列幅 ${w.join(' ')} -->`);
+    const add = [];
+    const safe = cleanCaption(title, '表').replace(/--+>/g, '→').replace(/\s+/g, (x) => (x.includes('\n') ? ' ' : x)); // 注記の終わりの記号と改行は書けない
+    if (safe) add.push(`${quote}<!-- 表題 ${safe} -->`);
+    if (widths) add.push(`${quote}<!-- 列幅 ${widths.join(' ')} -->`);
+    lines.splice(starts[k], 0, ...add);
   }
   return lines.join('\n');
 }
@@ -196,17 +207,18 @@ export function attachResizer(root, getView, onChange) {
   }, true);
 }
 
-// 読み込み直後に、注記から取り出した列幅を表に入れる（履歴には残さない）
-export function restoreWidths(view, widths) {
+// 読み込み直後に、注記から取り出した列幅とタイトルを表に入れる（履歴には残さない）
+export function restoreNotes(view, notes) {
   const tables = tablesOf(view.state.doc);
   const tr = view.state.tr;
   tables.forEach((t, k) => {
-    const w = widths[k];
-    if (w && w.length === t.node.firstChild.childCount) applyWidths(tr, t.node, t.pos, w);
+    const { widths, title } = notes[k] ?? {};
+    if (widths && widths.length === t.node.firstChild.childCount) applyWidths(tr, t.node, t.pos, widths);
+    if (title) tr.setNodeAttribute(t.pos, 'title', title);
   });
   if (tr.docChanged) view.dispatch(tr.setMeta('addToHistory', false));
 }
 
-export function currentWidths(view) {
-  return tablesOf(view.state.doc).map((t) => t.widths);
+export function currentNotes(view) {
+  return tablesOf(view.state.doc).map((t) => ({ widths: t.widths, title: t.node.attrs.title }));
 }

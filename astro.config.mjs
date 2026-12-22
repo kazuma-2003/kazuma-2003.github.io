@@ -1,12 +1,13 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
-import { unified } from '@astrojs/markdown-remark';
+import { rehypeHeadingIds, unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import rehypeFigure from './src/plugins/rehype-figure.mjs';
 import rehypeTidy from './src/plugins/rehype-tidy.mjs';
-import rehypeColwidth from './src/plugins/rehype-colwidth.mjs';
+import rehypeTable from './src/plugins/rehype-table.mjs';
 import rehypeRefs from './src/plugins/rehype-refs.mjs';
+import rehypeToc from './src/plugins/rehype-toc.mjs';
 import rehypeEmbed from './src/plugins/rehype-embed.mjs';
 import contentRefresh from './src/integrations/content-refresh.mjs';
 
@@ -20,7 +21,7 @@ export default defineConfig({
   markdown: {
     processor: unified({
       remarkPlugins: [remarkMath],
-      rehypePlugins: [rehypeKatex, rehypeTidy, rehypeColwidth, rehypeEmbed, rehypeFigure, rehypeRefs],
+      rehypePlugins: [rehypeKatex, rehypeTidy, rehypeTable, rehypeEmbed, rehypeFigure, rehypeRefs, rehypeHeadingIds, rehypeToc],
       remarkRehype: { footnoteLabel: '脚注', footnoteLabelProperties: { className: ['footnote-label'] }, footnoteBackLabel: '本文に戻る' },
       // 日本語の文章で -- や引用符が勝手に置き換わらないようにする
       smartypants: false,

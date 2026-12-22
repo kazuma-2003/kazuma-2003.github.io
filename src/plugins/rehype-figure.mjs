@@ -43,15 +43,16 @@ function walk(node, state) {
     if (!alt || /^\d+(\.\d+)?$/.test(alt)) img.properties.alt = caption;
     img.properties.loading = 'lazy';
     const children = [img];
+    const no = caption ? ++state.count : 0;
     if (caption) {
       children.push({
         type: 'element', tagName: 'figcaption', properties: {}, children: [
-          { type: 'element', tagName: 'span', properties: { className: ['fig-no'] }, children: [{ type: 'text', value: figureLabel(++state.count) }] },
+          { type: 'element', tagName: 'span', properties: { className: ['fig-no'] }, children: [{ type: 'text', value: figureLabel(no) }] },
           { type: 'text', value: `　${caption}` },
         ],
       });
     }
-    out.push({ type: 'element', tagName: 'figure', properties: {}, children });
+    out.push({ type: 'element', tagName: 'figure', properties: no ? { id: `fig-${no}` } : {}, children });
   }
   node.children = out;
 }
