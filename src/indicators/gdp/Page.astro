@@ -13,7 +13,7 @@ const data = await getDataset(page);
     <p class="data-lead">
       GDP（国内総生産）は、国内で生み出された付加価値の合計です。名目はその年の価格、実質は物価の変動を除いた値（2015年価格）です。
       名目GDP は各年の為替レートで米ドルに換算しているため、為替の動きも映します。名目の成長率は為替の影響を除くため自国通貨建てで計算し、世界全体の値はありません。
-      海外とのあいだの所得のやりとりを加えた値は<a href="/data/gni/">GNI（国民総所得）のページ</a>に、そのやりとりの大きさは<a href="/data/income-abroad/">GDP と GNI の差のページ</a>にあります。
+      海外とのあいだの所得のやりとりを加えた値は<a href="/data/gni/">GNI（国民総所得）のページ</a>にあります。
     </p>
     {data
       ? <IndicatorChart data={data} defaults={['USA', 'CHN', 'JPN', 'DEU', 'IND']} log csvName="gdp" />

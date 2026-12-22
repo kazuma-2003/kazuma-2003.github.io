@@ -1,4 +1,4 @@
-// 世界銀行 World Development Indicators（年次）の取り方。GDP、GNI、GDP と GNI の差、人口、人口構成のページで使う。
+// 世界銀行 World Development Indicators（年次）の取り方。GDP、GNI、人口、人口構成のページで使う。
 import { round } from './util.mjs';
 
 const WB_COUNTRIES = [

@@ -6,7 +6,6 @@
 |---|---|---|
 | `gdp/` | GDP（/data/gdp/） | /data/gdp.json |
 | `gni/` | GNI（/data/gni/） | /data/gni.json |
-| `income-abroad/` | GDP と GNI の差（/data/income-abroad/） | /data/income-abroad.json |
 | `inflation/` | インフレ率（/data/inflation/） | /data/inflation.json |
 | `interest/` | 金利（/data/interest/） | /data/interest.json |
 | `population/` | 人口（/data/population/） | /data/population.json |
@@ -51,14 +50,13 @@ npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける
 
 `data` に全部の値が入っています。列は `page`、`indicator`、`label`、`country`、`area`、`period`、`year`、`value`、`unit`、
 `frequency`、`updated` です。国のコード（`area`）は提供元で違うので、ページをまたぐときは `country` と `year` で結びつけます。
-海外との所得（`receipts`、`payments`、`balance`）は `income-abroad` にあります。
 
 `shared/` は複数のページで使う部品です。変えると、使っているページすべてに影響します。
 
 - `store.mjs` …… `data.csv` の読み書き
 - `db.mjs` …… データベースの組み立て
 - `dataset.mjs` …… ページへの値の受け渡し
-- `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、GDP と GNI の差、人口、人口構成）
+- `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、人口、人口構成）
 - `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（人口、人口構成）
 - `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）
 - `util.mjs` …… 日付や丸めの小さな道具
