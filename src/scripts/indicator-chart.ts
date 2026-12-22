@@ -55,8 +55,8 @@ function init(root: HTMLElement) {
     tabs.hidden = state.view !== 'compare';
     views.hidden = !opt.countryView;
     views.replaceChildren(
-      button('国を比べる', state.view === 'compare', () => { state.view = 'compare'; render(); }),
-      button('1か国で見る', state.view === 'country', () => { state.view = 'country'; render(); }),
+      button('各国別比較', state.view === 'compare', () => { state.view = 'compare'; render(); }),
+      button('横断比較', state.view === 'country', () => { state.view = 'country'; render(); }),
     );
     rangeBox.replaceChildren(...ranges.map(([label, n]) => button(label, state.range === n, () => { state.range = n; render(); })));
     const canLog = opt.log && state.view === 'compare' && ind().unit !== 'pct';
@@ -91,7 +91,7 @@ function init(root: HTMLElement) {
   }
 
   function window_(): [number, number] {
-    // 表示している指標（1か国で見るときはその国の全指標）で、最後に値のある時点までを右端にする
+    // 表示している指標（横断比較のときはその国の全指標）で、最後に値のある時点までを右端にする
     let last = data.periods.length - 1;
     const all = state.view === 'compare' ? Object.values(ind().data) : data.indicators.map((i) => i.data[state.country]);
     while (last > 0 && all.every((v) => v[last] == null)) last--;
@@ -309,7 +309,7 @@ function init(root: HTMLElement) {
   }
 
   root.querySelector('.ind-csv')!.addEventListener('click', () => {
-    // 「1か国で見る」ではその国の全指標を、「国を比べる」では選んだ指標の全部の国を書き出す
+    // 「横断比較」ではその国の全指標を、「各国別比較」では選んだ指標の全部の国を書き出す
     const one = state.view === 'country';
     const cols = one
       ? data.indicators.map((i) => ({ name: i.label, values: i.data[state.country] }))

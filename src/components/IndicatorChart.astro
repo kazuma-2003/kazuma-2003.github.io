@@ -3,10 +3,10 @@
 interface Props {
   data: any; // src/indicators/shared/dataset.mjs の getDataset の戻り値
   defaults: string[]; // 最初に選んでおく国
-  country?: string; // 「1か国で見る」の最初の国
-  countryView?: boolean; // 「1か国で見る」を出すか（単位がそろう指標だけ）
+  country?: string; // 「横断比較」の最初の国
+  countryView?: boolean; // 「横断比較」を出すか（単位がそろう指標だけ）
   startView?: 'compare' | 'country'; // 最初の見方（country は countryView のときだけ）
-  percentOf?: string; // % が何に対する割合か（「1か国で見る」の単位に添える）
+  percentOf?: string; // % が何に対する割合か（「横断比較」の単位に添える）
   log?: boolean; // 対数目盛を使えるようにするか
   csvName: string;
 }
