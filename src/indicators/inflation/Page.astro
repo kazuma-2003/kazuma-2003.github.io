@@ -11,7 +11,7 @@ const data = pickIndicators(await getDataset(page), ['inflation']);
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
-      インフレ率は、消費者物価指数の前年同月比です。預金金利・政策金利・プライムレートは<a href="/data/interest/">金利のページ</a>にあります。
+      インフレ率は、消費者物価指数の前年同月比です。預金金利・政策金利・短期金利・長期金利は<a href="/data/interest/">金利のページ</a>にあります。
     </p>
     {data
       ? <IndicatorChart data={data} defaults={['JP', 'US', 'XM', 'GB']} csvName="inflation" />
