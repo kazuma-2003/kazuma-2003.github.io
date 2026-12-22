@@ -1,7 +1,7 @@
 ---
 import 'katex/dist/katex.min.css';
 import '../styles/global.css';
-import { SITE_TITLE, SITE_DESCRIPTION, AUTHOR, FOUNDED, NEWSLETTER } from '../consts';
+import { SITE_TITLE, AUTHOR, FOUNDED, NEWSLETTER } from '../consts';
 import { getGdp, formatUsd } from '../gdp';
 import { getPosts, dotDate, plainText } from '../lib';
 
@@ -11,7 +11,8 @@ interface Props {
   type?: 'website' | 'article';
 }
 const { title, type = 'website' } = Astro.props;
-const description = plainText(Astro.props.description ?? SITE_DESCRIPTION);
+// 説明文は記事ごとのものだけ。記事以外のページでは説明文の meta を出さない。
+const description = Astro.props.description ? plainText(Astro.props.description) : '';
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
@@ -33,7 +34,7 @@ const nav = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
+    {description && <meta name="description" content={description} />}
     <meta name="author" content={AUTHOR} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico?v=3" sizes="any" />
@@ -43,7 +44,7 @@ const nav = [
     <link rel="sitemap" href="/sitemap-index.xml" />
     <meta property="og:type" content={type} />
     <meta property="og:title" content={title ?? SITE_TITLE} />
-    <meta property="og:description" content={description} />
+    {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE_TITLE} />
     <meta property="og:locale" content="ja_JP" />
@@ -128,7 +129,6 @@ const nav = [
               <svg class="seal" aria-hidden="true"><use href="#seal" /></svg>
               <span class="name">{SITE_TITLE}</span>
             </a>
-            <p class="footer-desc">{SITE_DESCRIPTION}</p>
           </div>
           <div>
             <h4>READ</h4>

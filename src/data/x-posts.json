@@ -1,0 +1,9 @@
+{
+  "2134118897267728668": {
+    "name": "Sam McCandlish",
+    "handle": "Sam_McCandlish",
+    "lang": "en",
+    "html": "We’re expanding our safeguards on the use of Claude for AI research. Starting with our next Opus model, we’ll block research on LLM pretraining. These blocks will be visible, and blocked work will fall back to an earlier Claude model automatically in our apps. API developers can…",
+    "date": "2026年12月19日"
+  }
+}

@@ -1,6 +1,5 @@
 // サイト全体の設定。ブログ名・著者名が決まったらここだけ直せば全ページに反映される。
 export const SITE_TITLE = 'The Economicus';
-export const SITE_DESCRIPTION = '経済の分析と、思想についての文章。';
 export const AUTHOR = 'M.K.';
 export const FOUNDED = 2026;
 
