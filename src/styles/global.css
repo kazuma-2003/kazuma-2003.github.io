@@ -433,6 +433,8 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 }
 .page-hero .label a { color: inherit; text-decoration: none; }
 .page-hero .label a:hover { text-decoration: underline; }
+.data-back { padding-top: 20px; }
+.data-back + .page-hero .wrap { padding-top: 28px; }
 .data-index { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; padding-top: 40px; padding-bottom: 56px; }
 .data-card { display: block; padding: 22px 0 24px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
 .data-card h2 { font-family: var(--display); font-weight: 500; font-size: 28px; letter-spacing: 0.05em; margin: 4px 0 8px; }

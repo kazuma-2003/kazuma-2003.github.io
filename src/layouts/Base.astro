@@ -16,6 +16,8 @@ const description = Astro.props.description ? plainText(Astro.props.description)
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
+// 経済指標の各ページ（/data/○○/）。左上に、一覧へ戻るボタンを出す
+const isIndicator = /^\/data\/[^/]+\/?$/.test(path);
 
 const posts = await getPosts();
 const latest = posts[0];
@@ -119,6 +121,7 @@ const nav = [
 
     <slot name="hero" />
     <main>
+      {isIndicator && <div class="wrap data-back"><a class="btn ghost small" href="/data/"><span aria-hidden="true">←</span>経済指標一覧に戻る</a></div>}
       <slot />
     </main>
 
