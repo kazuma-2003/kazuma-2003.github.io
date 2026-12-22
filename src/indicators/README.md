@@ -57,7 +57,7 @@ npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける
 - `db.mjs` …… データベースの組み立て
 - `dataset.mjs` …… ページへの値の受け渡し
 - `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、人口、人口構成）
-- `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（人口、人口構成）
+- `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（GDP、GNI、人口、人口構成）
 - `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）
 - `util.mjs` …… 日付や丸めの小さな道具
 
