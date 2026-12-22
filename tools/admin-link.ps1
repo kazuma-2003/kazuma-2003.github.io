@@ -20,7 +20,7 @@ $bat = Join-Path (Split-Path $PSScriptRoot -Parent) 'ブログを書く.bat'
 if (-not (Test-Path -LiteralPath $bat)) { Write-Error "見つかりません: $bat"; exit 1 }
 
 New-Item -Path "$key\shell\open\command" -Force | Out-Null
-Set-ItemProperty -Path $key -Name '(Default)' -Value 'URL:世界経済論考 管理画面'
+Set-ItemProperty -Path $key -Name '(Default)' -Value 'URL:The Economicus 管理画面'
 Set-ItemProperty -Path $key -Name 'URL Protocol' -Value ''
 Set-ItemProperty -Path "$key\shell\open\command" -Name '(Default)' -Value "`"$bat`""
 Write-Output "登録しました：$scheme → $bat"

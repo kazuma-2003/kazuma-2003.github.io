@@ -21,28 +21,12 @@ const updated = posts.reduce<Date | null>((m, p) => {
 <Base>
   <section class="hero" slot="hero">
     <div class="wrap">
-      <div>
-        <div class="kicker"><span class="stamp">創刊号</span><span class="mono">VOL.01 ／ {FOUNDED} ／ {AUTHOR}</span></div>
-        <h1 class="sr-only">{SITE_TITLE}</h1>
-        <HeroMedia />
-        <div class="actions">
-          {latest && <a class="btn" href={`/posts/${latest.id}/`}>最新の論考を読む →</a>}
-          <a class="btn ghost" href="#cats">分類から探す</a>
-        </div>
-      </div>
-      <div class="poster">
-        <div class="frame">
-          <img
-            src="/images/banner.webp"
-            srcset="/images/banner-960.webp 960w, /images/banner.webp 1920w"
-            sizes="(max-width: 900px) 90vw, 560px"
-            width="1920" height="600"
-            alt="日本の産業：漁業、農業、発電、造船、製造、建築、土木、宇宙開発、事務、金融の写真を斜めの帯状に並べたバナー"
-            fetchpriority="high"
-          />
-        </div>
-        <div class="caption"><small>FIELD NOTES</small>World economy,<br />read through statistics.</div>
-        <div class="badge"><div><small>ISSUE</small>NO.{pad2(Math.max(0, ...no.values()) || 1)}</div></div>
+      <div class="kicker"><span class="mono">VOL.01 ／ EST. {FOUNDED} ／ {AUTHOR}</span><span class="stamp">NO.{pad2(Math.max(0, ...no.values()) || 1)}</span></div>
+      <h1 class="masthead">{SITE_TITLE}</h1>
+      <HeroMedia />
+      <div class="actions">
+        {latest && <a class="btn" href={`/posts/${latest.id}/`}>最新の論考を読む →</a>}
+        <a class="btn ghost" href="#cats">分類から探す</a>
       </div>
     </div>
   </section>

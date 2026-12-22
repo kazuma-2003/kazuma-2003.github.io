@@ -1,4 +1,4 @@
-# 世界経済論考
+# The Economicus
 
 経済の分析と思想的な文章を発信するための個人ブログ。Astro で静的サイトを生成し、GitHub Pages（https://kazuma-2003.github.io/）で公開する。
 

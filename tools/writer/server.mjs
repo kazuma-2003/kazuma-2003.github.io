@@ -191,9 +191,10 @@ async function articlePaths(slug) {
 }
 
 async function commitAndPush(message, paths) {
+  // この記事のファイルだけを記録する。ほかに git に登録済みの変更（作業中のデザインなど）があっても巻き込まない。
   if (paths.length) await git('add', '-A', '-f', '--', ...paths);
-  const staged = (await git('diff', '--cached', '--name-only')).stdout.trim();
-  if (staged) await git('commit', '-q', '-m', message);
+  const staged = paths.length ? (await git('diff', '--cached', '--name-only', '--', ...paths)).stdout.trim() : '';
+  if (staged) await git('commit', '-q', '-m', message, '--', ...paths);
   try {
     await git('push', '-q');
   } catch (e) {

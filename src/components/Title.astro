@@ -1,6 +1,6 @@
 ---
-// 記事の題名。見出し用の書体（Dela Gothic One）にはローマ数字（Ⅰ・Ⅱ…）の字が無く、細い別の書体で
-// 表示されてしまうので、ローマ数字は見出しの書体にあるアルファベット（I・II…）で表示する。
+// 記事の題名。ローマ数字の記号（Ⅰ・Ⅱ…）は書体によって形がまちまちなので、
+// 欧文の書体（EB Garamond）のアルファベット（I・II…）で表示する。
 interface Props { text: string }
 const { text } = Astro.props;
 const ROMAN: Record<string, string> = {
