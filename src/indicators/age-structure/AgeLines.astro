@@ -1,0 +1,61 @@
+---
+// 人口構成の折れ線グラフ。1本の線は「国 × 年齢」で、自由に組み合わせて選ぶ。データをページに埋め込み、age-lines.ts が描く。
+interface Props {
+  data: any; // getDataset の戻り値（値は人数）
+  // 年齢の区切り方。keys は若い順の指標、lines は最初に引いておく線（国, 指標）
+  modes: { key: string; label: string; keys: string[]; lines: string[][] }[];
+}
+const { data, modes } = Astro.props;
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+---
+<section class="ind age" data-age>
+  <script type="application/json" class="age-data" set:html={json(data)} />
+  <script type="application/json" class="age-modes-data" set:html={json(modes)} />
+  <div class="age-modes filters" role="group" aria-label="年齢の区切り方"></div>
+  <div class="ind-bar">
+    <div class="ind-ranges age-units" role="group" aria-label="単位"></div>
+    <div class="ind-ranges age-ranges" role="group" aria-label="期間"></div>
+    <button type="button" class="ind-csv">CSV で保存</button>
+  </div>
+  <form class="age-add">
+    <select aria-label="国・地域" name="country"></select>
+    <select aria-label="年齢" name="band"></select>
+    <button type="submit">線を加える</button>
+    <span class="age-full" role="status"></span>
+  </form>
+  <ul class="age-lines" aria-label="グラフに出している線"></ul>
+  <figure class="ind-chart">
+    <figcaption class="ind-caption"></figcaption>
+    <svg role="img" aria-label="折れ線グラフ" width="100%"></svg>
+    <div class="ind-tip" hidden></div>
+  </figure>
+  <p class="age-hint"></p>
+  <div class="ind-table-wrap"><table class="ind-table"></table></div>
+  <p class="ind-source">
+    出典：<a href={data.sourceUrl} target="_blank" rel="noopener">世界銀行 World Development Indicators</a>（{data.fetched} 更新）から計算。
+    1950〜59年は<a href="https://population.un.org/wpp/" target="_blank" rel="noopener">国連 World Population Prospects 2024</a>（<a href="https://creativecommons.org/licenses/by/3.0/igo/" target="_blank" rel="noopener">CC BY 3.0 IGO</a>）の推計を年央に直し、人数を1960年の世界銀行の水準に合わせてつないでいます。
+  </p>
+  <noscript><p>グラフと表の表示には JavaScript が必要です。</p></noscript>
+</section>
+<script>
+  import './age-lines.ts';
+</script>
+<style is:global>
+  .age-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; }
+  .age-add select, .age-add button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 0; background: var(--paper); color: var(--ink); }
+  .age-add button { background: var(--ink); color: var(--paper); cursor: pointer; }
+  .age-add button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .age-full { color: var(--muted); }
+  .age-lines { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 18px; padding: 0; min-height: 28px; }
+  .age-lines li { margin: 0; }
+  .age-lines button { display: flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; padding: 2px 10px; border: 1px solid var(--rule); background: transparent; color: var(--ink); cursor: pointer; }
+  .age-lines button:hover { border-color: var(--accent); }
+  .age-lines i { width: 14px; height: 3px; }
+  .age-lines b { font-weight: 400; color: var(--muted); }
+  .age-hint { font-size: 13px; color: var(--ink-2); margin: 0 0 8px; }
+  .age .ind-table td { padding: 0; }
+  .age .ind-table td button { display: block; width: 100%; font: inherit; text-align: right; padding: 6px 10px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+  .age .ind-table td button:hover:not(:disabled) { background: var(--paper-2); }
+  .age .ind-table td button:disabled { cursor: not-allowed; }
+  .age .ind-table td button[aria-pressed='true'] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--line-color); }
+</style>

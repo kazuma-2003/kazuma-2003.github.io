@@ -1,26 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
-import IndicatorChart from '../../components/IndicatorChart.astro';
-import AgeChart from './AgeChart.astro';
-import { getDataset, pickIndicators } from '../shared/dataset.mjs';
-import { round } from '../shared/util.mjs';
+import AgeLines from './AgeLines.astro';
+import { getDataset } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
 const data = await getDataset(page);
-// 推移のグラフには、3区分の人数を総人口に占める割合に直して渡す
-const groups = pickIndicators(data, page.GROUP_KEYS);
-const shares = groups && {
-  ...groups,
-  indicators: groups.indicators.map((ind: any) => ({
-    ...ind,
-    unit: 'pct',
-    digits: 1,
-    note: '総人口比',
-    data: Object.fromEntries(Object.entries<(number | null)[]>(ind.data).map(([code, values]) => [code, values.map((v, i) => {
-      const parts = groups.indicators.map((g: any) => g.data[code][i]);
-      return v == null || parts.includes(null) ? null : round((v / parts.reduce((a: number, b: number) => a + b, 0)) * 100, 3);
-    })])),
-  })),
-};
 ---
 <Base title="人口構成 ── 経済指標">
   <section class="page-hero">
@@ -28,21 +11,15 @@ const shares = groups && {
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
-      人口を年齢で分け、国どうしで比べます。10歳ごとの区切りと、年少人口（0〜14歳）、生産年齢人口（15〜64歳）、老年人口（65歳以上）の3区分を切り替えられます。
+      年齢別の人口の推移です。「米国の10〜19歳」と「英国の30〜39歳」のように、国と年齢を自由に組み合わせて線を引けます。
+      10歳ごとの区切りと、年少人口（0〜14歳）、生産年齢人口（15〜64歳）、老年人口（65歳以上）の3区分を切り替えられます。
       各年の年央の推計値で、あとから改定されることがあります。総人口は<a href="/data/population/">人口</a>のページにあります。
     </p>
     {data
-      ? <AgeChart data={data} modes={[
-          { key: 'decade', label: '10歳ごと', keys: page.DECADE_KEYS },
-          { key: 'group', label: '3区分（年少・生産年齢・老年）', keys: page.GROUP_KEYS },
-        ]} defaults={['JPN', 'KOR', 'DEU', 'USA', 'CHN', 'IND']} />
+      ? <AgeLines data={data} modes={[
+          { key: 'decade', label: '10歳ごと', keys: page.DECADE_KEYS, lines: [['USA', 'a10'], ['GBR', 'a30'], ['JPN', 'a00'], ['JPN', 'a80']] },
+          { key: 'group', label: '3区分（年少・生産年齢・老年）', keys: page.GROUP_KEYS, lines: [['JPN', 'young'], ['JPN', 'working'], ['JPN', 'old'], ['USA', 'young'], ['USA', 'working'], ['USA', 'old']] },
+        ]} />
       : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
-    <section class="data-sub">
-      <h2>3区分の推移</h2>
-      <p class="data-lead">総人口に占める3区分の割合が、1960年からどう変わったかを示します。65歳以上の割合は高齢化率とも呼ばれます。</p>
-      {shares
-        ? <IndicatorChart data={shares} defaults={['JPN', 'USA', 'CHN', 'IND', 'DEU']} country="JPN" countryView startView="country" percentOf="総人口比" csvName="age-structure" />
-        : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
-    </section>
   </section>
 </Base>
