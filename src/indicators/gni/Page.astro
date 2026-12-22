@@ -1,13 +1,30 @@
 ---
 import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
+import Feature from '../shared/Feature.astro';
 import { getDataset } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
+import * as gdp from '../gdp/data.mjs';
 const data = await getDataset(page);
+// 右上のカード：とび先（GDP）の代表的なグラフ。米国、中国、日本の名目GDP
+const other = await getDataset(gdp);
+const nominal = other?.indicators.find((i: any) => i.key === 'gdp')?.data;
 ---
 <Base title="GNI ── 経済指標">
   <section class="page-hero">
-    <div class="wrap"><div class="label"><a href="/data/">DATA</a> ── ANNUAL</div><h1>GNI</h1></div>
+    <div class="wrap with-feature">
+      <div>
+        <div class="label"><a href="/data/">DATA</a> ── ANNUAL</div>
+        <h1>GNI</h1>
+      </div>
+      {other && nominal && <Feature href="/data/gdp/" title="GDP" periods={other.periods}
+        text="米国、中国、日本の名目GDPの推移"
+        lines={[
+          { label: '米国', color: 'var(--s1)', values: nominal.USA },
+          { label: '中国', color: 'var(--s2)', values: nominal.CHN },
+          { label: '日本', color: 'var(--s3)', values: nominal.JPN },
+        ]} />}
+    </div>
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
