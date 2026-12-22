@@ -3,13 +3,89 @@ import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
 import { getDataset, pickIndicators } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
-const picked = pickIndicators(await getDataset(page), ['deposit', 'policy', 'shortPrime', 'longPrime']);
-const data = picked && { ...picked, source: '日本銀行、国際決済銀行（BIS）、IMF ほか（下の表）', sourceUrl: '#sources' };
-const link = {
+const picked = pickIndicators(await getDataset(page), ['deposit', 'policy', 'short', 'long']);
+const data = picked && { ...picked, source: '日本銀行、国際決済銀行（BIS）、OECD ほか（下の表）', sourceUrl: '#sources' };
+const fred = (id: string) => `https://fred.stlouisfed.org/series/${id}`;
+const url = {
   boj: 'https://www.stat-search.boj.or.jp/',
-  prime: 'https://www.boj.or.jp/statistics/dl/loan/prime/prime.htm',
+  bis: 'https://data.bis.org/topics/CBPOL',
   imf: 'https://data.imf.org/en/datasets/IMF.STA:MFS_IR',
+  ecb: 'https://data.ecb.europa.eu/',
+  boc: 'https://www.bankofcanada.ca/rates/',
+  bcb: 'https://www3.bcb.gov.br/sgspub/',
+  lpr: 'https://www.chinamoney.com.cn/english/bmklpr/',
+  bi: 'https://www.bi.go.id/en/statistik/indikator/historis-compounded-indonia-index.aspx',
 };
+// 国別の金利の定義。各欄は [説明, 出典の名前, 出典のリンク]。値がない欄は null
+type Cell = [string, string, string] | null;
+const bond = (id: string, note = ''): Cell => [`10年物国債の利回り${note}`, 'OECD・FRED', fred(id)];
+const definitions: { country: string; cells: [Cell, Cell, Cell, Cell] }[] = [
+  { country: '日本', cells: [
+    ['定期預金の新規受入分の平均', '日本銀行', url.boj],
+    ['無担保コールレート・オーバーナイト物の月平均', '日本銀行', url.boj],
+    ['TIBOR（東京の銀行間金利）3か月物。2002年4月から', 'OECD・FRED', fred('IR3TIB01JPM156N')],
+    bond('IRLTLT01JPM156N')] },
+  { country: '米国', cells: [
+    ['1年物の預金（CD）の全国平均。2021年4月から', 'FDIC・FRED', fred('NDR12MCD')],
+    ['FF 金利の誘導目標レンジの中央値', 'BIS', url.bis],
+    ['SOFR（国債を担保にした翌日物金利）の月平均。2018年4月から', 'ニューヨーク連銀・FRED', fred('SOFR')],
+    ['10年物国債の利回り', 'FRB・FRED', fred('GS10')]] },
+  { country: 'ユーロ圏', cells: [
+    ['家計の1年以内の定期預金、新規', 'ECB', url.ecb],
+    ['ECB の政策金利', 'BIS', url.bis],
+    ['EURIBOR（ユーロの銀行間金利）3か月物', 'ECB', url.ecb],
+    ['ユーロ圏の10年物国債の利回り', 'ECB', url.ecb]] },
+  { country: '英国', cells: [
+    null,
+    ['イングランド銀行の政策金利', 'BIS', url.bis],
+    ['SONIA（無担保の翌日物金利）の月平均', 'イングランド銀行・FRED', fred('IUDSOIA')],
+    bond('IRLTLT01GBM156N')] },
+  { country: '中国', cells: [
+    null,
+    ['1年物のローンプライムレート（LPR）。2019年8月より前は1年物の貸出基準金利', 'BIS', url.bis],
+    ['政策金利の欄と同じ、1年物の LPR', 'BIS', url.bis],
+    ['5年超の LPR。2019年8月から', '中国外貨取引センター', url.lpr]] },
+  { country: 'インド', cells: [
+    null,
+    ['インド準備銀行の政策金利（レポ金利）', 'BIS', url.bis],
+    ['3か月物の市場金利。2011年11月から', 'OECD・FRED', fred('INDIR3TIB01STM')],
+    bond('INDIRLTLT01STM', '。2011年12月から')] },
+  { country: 'カナダ', cells: [
+    ['1年物の定期預金（GIC）の店頭金利', 'カナダ銀行', url.boc],
+    ['翌日物金利の誘導目標', 'BIS', url.bis],
+    ['CORRA（国債を担保にした翌日物金利）の月平均', 'カナダ銀行', url.boc],
+    bond('IRLTLT01CAM156N')] },
+  { country: 'ブラジル', cells: [
+    ['預金金利。2024年1月まで', 'IMF', url.imf],
+    ['Selic 金利の誘導目標', 'BIS', url.bis],
+    ['CDI（銀行間の翌日物金利）、年率', 'ブラジル中央銀行', url.bcb],
+    ['TJLP（長期の開発融資の基準金利）。2018年からの新しい契約は、物価に連動する TLP に替わった', 'ブラジル中央銀行', url.bcb]] },
+  { country: 'ロシア', cells: [
+    ['預金金利。2024年5月まで', 'IMF', url.imf],
+    ['ロシア銀行の政策金利', 'BIS', url.bis],
+    ['銀行間金利。2024年6月まで', 'IMF', url.imf],
+    ['国債の利回り。2005年4月から2024年6月まで', 'IMF', url.imf]] },
+  { country: '韓国', cells: [
+    ['預金金利', 'IMF', url.imf],
+    ['韓国銀行の政策金利', 'BIS', url.bis],
+    ['3か月物の市場金利（CD 91日物）', 'OECD・FRED', fred('IR3TIB01KRM156N')],
+    bond('IRLTLT01KRM156N', '。2000年10月から')] },
+  { country: '豪州', cells: [
+    ['預金金利。2019年11月まで', 'IMF', url.imf],
+    ['豪州準備銀行の政策金利', 'BIS', url.bis],
+    ['3か月物の銀行手形の金利', 'OECD・FRED', fred('IR3TIB01AUM156N')],
+    bond('IRLTLT01AUM156N')] },
+  { country: 'メキシコ', cells: [
+    ['預金金利', 'IMF', url.imf],
+    ['メキシコ銀行の政策金利', 'BIS', url.bis],
+    ['3か月物の銀行間金利', 'OECD・FRED', fred('IR3TIB01MXM156N')],
+    bond('IRLTLT01MXM156N', '。2001年7月から。値のない月は、直前の月の値')] },
+  { country: 'インドネシア', cells: [
+    ['預金金利', 'IMF', url.imf],
+    ['インドネシア銀行の政策金利', 'BIS', url.bis],
+    ['INDONIA（銀行間の翌日物金利）の月平均。2018年1月から', 'インドネシア銀行', url.bi],
+    null] },
+];
 ---
 <Base title="金利 ── 経済指標">
   <section class="page-hero">
@@ -17,28 +93,30 @@ const link = {
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
-      預金金利、政策金利、短期プライムレート、長期プライムレートの4つです。日本の政策金利には無担保コールレート（オーバーナイト物）を使っています。
-      「1か国で見る」で国を選ぶと、その国の金利を重ねて表示します。「国を比べる」では、1つの金利を国どうしで比べられます。
-      プライムレートは、銀行が優良企業向けの貸出で基準にする金利です。物価の動きは<a href="/data/inflation/">インフレ率のページ</a>にあります。
+      預金金利、政策金利、短期金利、長期金利の4つです。日本の政策金利には無担保コールレート（オーバーナイト物）を使っています。
+      短期金利と長期金利には、その国の民間銀行が貸出の金利を決めるときに目安にする、代表的な指標を選びました。
+      「横断比較」で国を選ぶと、その国の金利を重ねて表示します。「各国別比較」では、1つの金利を国どうしで比べられます。
+      物価の動きは<a href="/data/inflation/">インフレ率のページ</a>にあります。
     </p>
     {data
       ? <IndicatorChart data={data} defaults={['JP', 'US', 'XM', 'CA']} country="JP" countryView startView="country" csvName="interest" />
       : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
     <section class="data-sub" id="sources">
-      <h2>国ごとの金利の中身</h2>
+      <h2>国別の金利の定義</h2>
       <p class="data-lead">
-        同じ名前の金利でも、対象とする預金や貸出、期間は国によって違うので、水準の比較は目安です。
-        長期プライムレートは日本だけにある金利で、ほかの国の値はありません。英国・中国・インドは政策金利だけを載せています。
+        短期金利は変動金利や短期の貸出、長期金利は固定金利や長期の貸出の目安になる金利です。実際の貸出金利は、これに銀行の上乗せ分が加わります。
+        同じ名前の金利でも、対象や期間は国によって違うので、水準の比較は目安です。
       </p>
       <div class="ind-table-wrap">
         <table class="ind-table src-table">
-          <thead><tr><th scope="col">国・地域</th><th scope="col">預金金利</th><th scope="col">政策金利</th><th scope="col">短期プライムレート</th></tr></thead>
+          <thead><tr><th scope="col">国・地域</th><th scope="col">預金金利</th><th scope="col">政策金利</th><th scope="col">短期金利</th><th scope="col">長期金利</th></tr></thead>
           <tbody>
-            <tr><th scope="row">日本</th><td>定期預金の新規受入分の平均（<a href={link.boj}>日本銀行</a>）</td><td>無担保コールレート・オーバーナイト物の月平均（<a href={link.boj}>日本銀行</a>）</td><td>主要行の最頻値、月末時点。長期はみずほ銀行の公表値（<a href={link.prime}>日本銀行</a>）</td></tr>
-            <tr><th scope="row">米国</th><td>1年物の預金（CD）の全国平均、2021年4月から（<a href="https://fred.stlouisfed.org/series/NDR12MCD">FDIC・FRED</a>）</td><td>FF 金利の誘導目標レンジの中央値（BIS）</td><td>プライムレートの月平均（<a href="https://fred.stlouisfed.org/series/MPRIME">FRB・FRED</a>）</td></tr>
-            <tr><th scope="row">ユーロ圏</th><td>家計の1年以内の定期預金、新規（<a href="https://data.ecb.europa.eu/">ECB</a>）</td><td>ECB の政策金利（BIS）</td><td>企業向けの変動・1年以内固定の貸出、新規（<a href="https://data.ecb.europa.eu/">ECB</a>）</td></tr>
-            <tr><th scope="row">カナダ</th><td>1年物の定期預金（GIC）の店頭金利（<a href="https://www.bankofcanada.ca/rates/">カナダ銀行</a>）</td><td>翌日物金利の誘導目標（BIS）</td><td>主要銀行のプライムレート（<a href="https://www.bankofcanada.ca/rates/">カナダ銀行</a>）</td></tr>
-            <tr><th scope="row">韓国・メキシコ・インドネシア・ブラジル・ロシア・豪州</th><td>預金金利（<a href={link.imf}>IMF</a>）。更新が止まっている国は途中まで</td><td>各中央銀行の政策金利（BIS）</td><td>貸出金利（<a href={link.imf}>IMF</a>）。更新が止まっている国は途中まで</td></tr>
+            {definitions.map(({ country, cells }) => (
+              <tr>
+                <th scope="row">{country}</th>
+                {cells.map((c) => <td>{c ? <>{c[0]}（<a href={c[2]}>{c[1]}</a>）</> : '掲載なし'}</td>)}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -50,7 +128,7 @@ const link = {
 </Base>
 
 <style>
-  .src-table { white-space: normal; min-width: 720px; }
+  .src-table { white-space: normal; min-width: 860px; }
   .src-table th, .src-table td { vertical-align: top; }
-  .src-table tbody th { display: table-cell; width: 9em; }
+  .src-table tbody th { display: table-cell; width: 7em; }
 </style>
