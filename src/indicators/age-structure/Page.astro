@@ -1,16 +1,29 @@
 ---
 import Base from '../../layouts/Base.astro';
 import AgeLines from './AgeLines.astro';
+import Feature from '../shared/Feature.astro';
 import { getDataset } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
+import * as population from '../population/data.mjs';
 const data = await getDataset(page);
+// 右上のカード：とび先（人口）の代表的なグラフ。中国、インド、米国の総人口
+const other = await getDataset(population);
+const total = other?.indicators.find((i: any) => i.key === 'population')?.data;
 ---
 <Base title="人口構成 ── 経済指標">
   <section class="page-hero">
-    <div class="wrap">
-      <div class="label"><a href="/data/">DATA</a> ── ANNUAL</div>
-      <h1>人口構成</h1>
-      <a class="btn ghost small" style="margin-top: 18px" href="/data/population/">Feature: 人口</a>
+    <div class="wrap with-feature">
+      <div>
+        <div class="label"><a href="/data/">DATA</a> ── ANNUAL</div>
+        <h1>人口構成</h1>
+      </div>
+      {other && total && <Feature href="/data/population/" title="人口" periods={other.periods}
+        text="インド、中国、米国の総人口の推移"
+        lines={[
+          { label: 'インド', color: 'var(--s8)', values: total.IND },
+          { label: '中国', color: 'var(--s2)', values: total.CHN },
+          { label: '米国', color: 'var(--s7)', values: total.USA },
+        ]} />}
     </div>
   </section>
   <section class="wrap data-page">

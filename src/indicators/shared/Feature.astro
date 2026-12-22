@@ -1,0 +1,65 @@
+---
+// 見出しの右に置く、別のページへのカード。とび先の値から、サイトを作るときに小さな折れ線グラフを描く（値が更新されると絵も変わる）。
+interface Props {
+  href: string;
+  title: string;
+  text: string; // グラフの説明（画面には出さず、読み上げに使う）
+  periods: string[];
+  lines: { label: string; color: string; values: (number | null)[] }[]; // label は線の右端に出す。color は CSS の色
+}
+const { href, title, text, periods, lines } = Astro.props;
+const [W, H] = [226, 82];
+const m = { l: 4, r: 82, t: 7, b: 16 };
+const top = Math.max(...lines.flatMap((l) => l.values).map((v) => v ?? 0)) * 1.04;
+const x = (i: number) => m.l + (i / (periods.length - 1)) * (W - m.l - m.r);
+const y = (v: number) => m.t + (1 - v / top) * (H - m.t - m.b);
+const drawn = lines.map((l) => {
+  const points = l.values.flatMap((v, i) => (v == null ? [] : [[x(i), y(v)]]));
+  const d = points.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('');
+  const [first, end] = [points[0], points[points.length - 1]];
+  return { ...l, d, area: `${d}L${end[0].toFixed(1)},${H - m.b}L${first[0].toFixed(1)},${H - m.b}Z`, end, labelY: end[1] };
+});
+// 右端の名前が重ならないよう、上から順に間をあける
+const sorted = [...drawn].sort((a, b) => a.labelY - b.labelY);
+sorted.forEach((l, i) => { if (i) l.labelY = Math.max(l.labelY, sorted[i - 1].labelY + 13); });
+---
+<a class="feature" href={href}>
+  <span class="feature-head"><span class="label">Feature</span><strong>{title}</strong><span class="go">見る →</span></span>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={text}>
+    {[0.25, 0.5, 0.75].map((r) => <line x1={m.l} x2={W - m.r} y1={y(top * r)} y2={y(top * r)} class="grid" />)}
+    {drawn.map((l) => <path d={l.area} fill={l.color} fill-opacity="0.12" />)}
+    <line x1={m.l} x2={W - m.r} y1={H - m.b} y2={H - m.b} class="base" />
+    {drawn.map((l) => (
+      <g>
+        <path d={l.d} class="line" stroke={l.color} />
+        <circle cx={l.end[0]} cy={l.end[1]} r="3.5" fill={l.color} class="end" />
+        <text x={l.end[0] + 8} y={l.labelY + 4} class="name">{l.label}</text>
+      </g>
+    ))}
+    <text x={m.l} y={H - 4} class="year">{periods[0]}</text>
+    <text x={W - m.r} y={H - 4} class="year" text-anchor="end">{periods[periods.length - 1]}</text>
+  </svg>
+</a>
+<style>
+  .feature {
+    display: block; padding: 6px 11px 6px; border: 1px solid var(--rule); border-top: 3px solid var(--accent);
+    background: var(--paper-2); color: var(--ink); text-decoration: none; transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .feature:hover, .feature:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); }
+  .feature-head { display: flex; align-items: baseline; gap: 8px; }
+  .feature-head strong { font-family: var(--display); font-weight: 500; font-size: 16px; letter-spacing: 0.05em; }
+  .feature:hover strong { color: var(--accent); }
+  .go { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--accent); }
+  svg { display: block; width: 100%; height: auto; margin: 2px 0 0; }
+  .grid { stroke: var(--line); }
+  .base { stroke: var(--muted); }
+  .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .end { stroke: var(--paper-2); stroke-width: 2; }
+  .name { fill: var(--ink); font-size: 11px; font-weight: 700; }
+  .year { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
+  @media (prefers-reduced-motion: reduce) { .feature { transition: none; } .feature:hover { transform: none; } }
+</style>
+<style is:global>
+  .page-hero .with-feature { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 250px); gap: 24px 48px; align-items: center; padding-top: 32px; padding-bottom: 32px; }
+  @media (max-width: 620px) { .page-hero .with-feature { grid-template-columns: minmax(0, 250px); } }
+</style>
