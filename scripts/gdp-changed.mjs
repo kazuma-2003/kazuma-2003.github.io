@@ -1,20 +1,34 @@
-// 毎日の確認（GitHub Actions）で使う：世界銀行の最新値と、公開中のサイトが表示している値を比べる。
-// 違っていれば（＝世界銀行が更新した）changed=true を出し、サイトを作り直させる。
-// 公開中の値は、ビルド時に書き出す /gdp.json から読む。
+// 毎日の確認（GitHub Actions）で使う：世界銀行・BIS の最新値と、公開中のサイトが表示している値を比べる。
+// どれか1つでも違っていれば（＝どこかの機関が更新した）changed=true を出し、サイトを作り直させる。
+//   流れる帯の GDP ………… /gdp.json
+//   経済指標のページ ……… /data/gdp-gni.json, /data/rates.json
 import { appendFileSync } from 'node:fs';
 import { fetchGdp, gdpKey } from '../src/gdp-source.mjs';
+import { DATASETS, datasetKey, SITE } from '../src/indicators.mjs';
 
-const SITE = process.env.SITE_URL ?? 'https://kazuma-2003.github.io';
-let changed;
-try {
-  const latest = await fetchGdp();
-  const res = await fetch(`${SITE}/gdp.json`, { signal: AbortSignal.timeout(15000) });
-  const live = res.ok ? await res.json() : null;
-  changed = !live || gdpKey(latest) !== gdpKey(live);
-  console.log(changed ? '世界銀行の値が公開中のサイトと違うので、作り直します。' : '公開中のサイトは最新です。');
-} catch (e) {
-  // 世界銀行に繋がらない日は作り直さない（作り直しても控えの値になるだけ）
-  console.log(`確認できませんでした：${e.message}`);
-  changed = false;
+const live = async (path) => {
+  const res = await fetch(`${SITE}${path}`, { signal: AbortSignal.timeout(20000) });
+  return res.ok ? res.json() : null;
+};
+
+const checks = [
+  ['流れる帯の GDP', async () => { const [a, b] = await Promise.all([fetchGdp(), live('/gdp.json')]); return !b || gdpKey(a) !== gdpKey(b); }],
+  ...Object.entries(DATASETS).map(([name, d]) => [d.title, async () => {
+    const [a, b] = await Promise.all([d.fetch(), live(`/data/${name}.json`)]);
+    return !b || datasetKey(a) !== datasetKey(b);
+  }]),
+];
+
+let changed = false;
+for (const [label, check] of checks) {
+  try {
+    const c = await check();
+    console.log(`${label}：${c ? '更新あり' : '最新'}`);
+    changed ||= c;
+  } catch (e) {
+    // 繋がらない日は、その項目では作り直さない（作り直しても予備の値になるだけ）
+    console.log(`${label}：確認できませんでした（${e.message}）`);
+  }
 }
+console.log(changed ? '→ サイトを作り直します。' : '→ 公開中のサイトは最新です。');
 if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);

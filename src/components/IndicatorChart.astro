@@ -1,0 +1,39 @@
+---
+// 経済指標のグラフと表。データをページに埋め込み、src/scripts/indicator-chart.ts が描く。
+interface Props {
+  data: any; // src/indicators.mjs の fetchGdpGni / fetchRates の戻り値
+  defaults: string[]; // 最初に選んでおく国
+  country?: string; // 「1か国で見る」の最初の国
+  countryView?: boolean; // 「1か国で見る」を出すか（単位がそろう指標だけ）
+  log?: boolean; // 対数目盛を使えるようにするか
+  csvName: string;
+}
+const { data, defaults, country = defaults[0], countryView = false, log = false, csvName } = Astro.props;
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+---
+<section class="ind" data-ind>
+  <script type="application/json" class="ind-data" set:html={json(data)} />
+  <script type="application/json" class="ind-opts" set:html={json({ defaults, country, countryView, log, csvName })} />
+  <div class="ind-views filters" hidden></div>
+  <div class="ind-tabs filters" role="group" aria-label="指標"></div>
+  <div class="ind-bar">
+    <div class="ind-ranges" role="group" aria-label="期間"></div>
+    <label class="ind-log" hidden><input type="checkbox" /> 対数目盛</label>
+    <button type="button" class="ind-csv">CSV で保存</button>
+  </div>
+  <div class="ind-countries" role="group" aria-label="国・地域"></div>
+  <figure class="ind-chart">
+    <figcaption class="ind-caption"></figcaption>
+    <svg role="img" aria-label="折れ線グラフ" width="100%"></svg>
+    <div class="ind-tip" hidden></div>
+  </figure>
+  <div class="ind-table-wrap"><table class="ind-table"></table></div>
+  <p class="ind-source">
+    出典：<a href={data.sourceUrl} target="_blank" rel="noopener">{data.source}</a>（{data.fetched} 取得）。
+    表の行をクリックすると、その国をグラフに加えたり外したりできます。
+  </p>
+  <noscript><p>グラフと表の表示には JavaScript が必要です。</p></noscript>
+</section>
+<script>
+  import '../scripts/indicator-chart.ts';
+</script>

@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP を世界銀行の最新値と比べ、
+  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP と経済指標のページの値を世界銀行・BIS の最新値と比べ、
   # 値が更新されていたときだけサイトを作り直す（下の check）
   schedule:
     - cron: '0 21 * * *'
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 定期実行のときだけ：世界銀行の値が公開中のサイトと違うかを確かめる
+  # 定期実行のときだけ：世界銀行・BIS の値が公開中のサイトと違うかを確かめる
   check:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest

@@ -25,6 +25,7 @@ const nav = [
   { href: '/', label: '記事', on: path === '/' || path.startsWith('/posts') },
   { href: '/#cats', label: '分類', on: false },
   { href: '/tags/', label: 'タグ', on: path.startsWith('/tags') },
+  { href: '/data/', label: '経済指標', on: path.startsWith('/data') },
   { href: '/about/', label: 'このブログについて', on: path.startsWith('/about') },
 ];
 ---
@@ -132,7 +133,7 @@ const nav = [
           </div>
           <div>
             <h4>READ</h4>
-            <ul><li><a href="/">記事一覧</a></li><li><a href="/#cats">分類</a></li><li><a href="/tags/">タグ</a></li></ul>
+            <ul><li><a href="/">記事一覧</a></li><li><a href="/#cats">分類</a></li><li><a href="/tags/">タグ</a></li><li><a href="/data/">経済指標</a></li></ul>
           </div>
           <div>
             <h4>ABOUT</h4>
