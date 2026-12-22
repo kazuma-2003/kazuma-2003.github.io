@@ -1,4 +1,4 @@
-// このページの値を /data/rates.json として書き出す（毎日の更新確認と、API に繋がらないときの予備に使う）
+// インフレ率のページと金利のページの値を /data/rates.json として書き出す（毎日の更新確認と、API に繋がらないときの予備に使う）
 import { getDataset } from '../../indicators.mjs';
 
 export async function GET() {

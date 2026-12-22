@@ -270,7 +270,8 @@ function init(root: HTMLElement) {
       }
       // 前年比（前年差）は、その国の最新値と、その1年前の値から
       const k = latestOf(r.values);
-      const now = k >= 0 ? r.values[k] : null;
+      // 表に出している期間より前に終わっている系列では、古い差を出さない
+      const now = k >= 0 && k >= cols[0] ? r.values[k] : null;
       const prev = k - yearAgo >= 0 ? r.values[k - yearAgo] : null;
       const td = document.createElement('td');
       td.className = 'num chg';

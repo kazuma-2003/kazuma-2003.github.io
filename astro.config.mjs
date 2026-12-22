@@ -14,8 +14,8 @@ import contentRefresh from './src/integrations/content-refresh.mjs';
 // 独自ドメインを取ったらここを書き換える。
 export default defineConfig({
   site: 'https://kazuma-2003.github.io',
-  // GDP と GNI のページを分ける前のアドレス
-  redirects: { '/data/gdp-gni': '/data/gdp/' },
+  // GDP と GNI、インフレ率と金利のページを分ける前のアドレス
+  redirects: { '/data/gdp-gni': '/data/gdp/', '/data/rates': '/data/inflation/' },
   integrations: [sitemap(), contentRefresh()],
   markdown: {
     processor: unified({

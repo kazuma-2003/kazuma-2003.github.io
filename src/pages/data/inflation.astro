@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import IndicatorChart from '../../components/IndicatorChart.astro';
+import { getDataset, pickIndicators } from '../../indicators.mjs';
+const data = pickIndicators(await getDataset('rates'), ['inflation']);
+---
+<Base title="インフレ率 ── 経済指標">
+  <section class="page-hero">
+    <div class="wrap"><div class="label"><a href="/data/">DATA</a> ── MONTHLY</div><h1>インフレ率</h1></div>
+  </section>
+  <section class="wrap data-page">
+    <p class="data-lead">
+      インフレ率は、消費者物価指数の前年同月比です。預金金利・政策金利・プライムレートは<a href="/data/interest/">金利のページ</a>にあります。
+    </p>
+    {data
+      ? <IndicatorChart data={data} defaults={['JP', 'US', 'XM', 'GB']} csvName="inflation" />
+      : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
+  </section>
+</Base>

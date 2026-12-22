@@ -31,7 +31,7 @@ const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
   </figure>
   <div class="ind-table-wrap"><table class="ind-table"></table></div>
   <p class="ind-source">
-    出典：<a href={data.sourceUrl} target="_blank" rel="noopener">{data.source}</a>（{data.fetched} 取得）。
+    出典：<a href={data.sourceUrl} target={data.sourceUrl.startsWith('#') ? undefined : '_blank'} rel="noopener">{data.source}</a>（{data.fetched} 取得）。
     表の行をクリックすると、その国をグラフに加えたり外したりできます。
   </p>
   <noscript><p>グラフと表の表示には JavaScript が必要です。</p></noscript>
