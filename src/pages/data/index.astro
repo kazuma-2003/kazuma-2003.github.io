@@ -1,41 +1,22 @@
 ---
 import Base from '../../layouts/Base.astro';
+// カードの中身は、各ページのフォルダ（src/indicators/○○/data.mjs）にある
+const pages = Object.values(import.meta.glob<any>('../../indicators/*/data.mjs', { eager: true }));
+const cards = pages.sort((a, b) => a.card.order - b.card.order);
 ---
 <Base title="経済指標">
   <section class="page-hero">
     <div class="wrap"><div class="label">DATA ── INDICATORS</div><h1>経済指標</h1></div>
   </section>
   <section class="wrap data-index">
-    <a class="data-card" href="/data/gdp/">
-      <div class="label">ANNUAL ── 世界銀行</div>
-      <h2>GDP</h2>
-      <p>名目GDP・実質GDPとそれぞれの成長率、GNI との差（海外との所得の受取・支払・収支）。主要16か国と世界、1990年から。</p>
-      <span class="go">見る →</span>
-    </a>
-    <a class="data-card" href="/data/gni/">
-      <div class="label">ANNUAL ── 世界銀行</div>
-      <h2>GNI</h2>
-      <p>名目GNI・実質GNIとそれぞれの成長率、GDP との差（海外との所得の受取・支払・収支）。主要16か国と世界、1990年から。</p>
-      <span class="go">見る →</span>
-    </a>
-    <a class="data-card" href="/data/inflation/">
-      <div class="label">MONTHLY ── 国際決済銀行</div>
-      <h2>インフレ率</h2>
-      <p>消費者物価の前年同月比。主要13の国・地域、2000年から。</p>
-      <span class="go">見る →</span>
-    </a>
-    <a class="data-card" href="/data/interest/">
-      <div class="label">MONTHLY ── 日本銀行・国際決済銀行ほか</div>
-      <h2>金利</h2>
-      <p>預金金利、政策金利（日本は無担保コールレート）、短期・長期プライムレート。主要13の国・地域、2000年から。</p>
-      <span class="go">見る →</span>
-    </a>
-    <a class="data-card" href="/data/population/">
-      <div class="label">ANNUAL ── 世界銀行</div>
-      <h2>人口</h2>
-      <p>総人口と人口増加率、年齢構成（0〜14歳・15〜64歳・65歳以上の割合）。主要16か国と世界、1960年から。</p>
-      <span class="go">見る →</span>
-    </a>
+    {cards.map((p) => (
+      <a class="data-card" href={`/data/${p.name}/`}>
+        <div class="label">{p.card.label}</div>
+        <h2>{p.title}</h2>
+        <p>{p.card.text}</p>
+        <span class="go">見る →</span>
+      </a>
+    ))}
     <p class="data-note">値は各機関が更新すると、半日以内に自動で反映されます。</p>
   </section>
 </Base>

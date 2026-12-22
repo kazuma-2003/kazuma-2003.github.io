@@ -1,9 +1,9 @@
 ---
 // GDP と GNI の差（海外との所得の受取・支払・収支）。GDP のページと GNI のページの両方に置く。
-import IndicatorChart from './IndicatorChart.astro';
-import { pickIndicators } from '../indicators.mjs';
+import IndicatorChart from '../../components/IndicatorChart.astro';
+import { pickIndicators } from './dataset.mjs';
 interface Props {
-  data: any; // getDataset('gdp-gni') の戻り値
+  data: any; // GDP か GNI のページのデータ（worldbank.mjs の incomeAbroad を含む）
 }
 // 世界全体では受取と支払が本来等しく、差は統計上のずれなので、国だけを載せる
 const data = pickIndicators(Astro.props.data, ['receipts', 'payments', 'balance'], ['WLD']);

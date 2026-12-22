@@ -1,9 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
-import IncomeAbroad from '../../components/IncomeAbroad.astro';
-import { getDataset, pickIndicators } from '../../indicators.mjs';
-const all = await getDataset('gdp-gni');
+import IncomeAbroad from '../shared/IncomeAbroad.astro';
+import { getDataset, pickIndicators } from '../shared/dataset.mjs';
+import * as page from './data.mjs';
+const all = await getDataset(page);
 const data = pickIndicators(all, ['gni', 'gnigrowth', 'realgni', 'realgnigrowth']);
 ---
 <Base title="GNI ── 経済指標">

@@ -1,0 +1,9 @@
+---
+// 経済指標の各ページ（/data/○○/）。中身は src/indicators/○○/Page.astro にあり、フォルダを足せばページも増える。
+export function getStaticPaths() {
+  const pages = import.meta.glob<any>('../../indicators/*/Page.astro', { eager: true });
+  return Object.entries(pages).map(([path, m]) => ({ params: { page: path.split('/').at(-2) }, props: { Page: m.default } }));
+}
+const { Page } = Astro.props;
+---
+<Page />

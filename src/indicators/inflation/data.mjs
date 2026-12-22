@@ -1,0 +1,18 @@
+// インフレ率のページのデータ。国際決済銀行（BIS）の月次の値。
+import { bisSeries, monthlyDataset } from '../shared/bis.mjs';
+
+export const name = 'inflation'; // フォルダ名と同じ。ページは /data/inflation/、公開サイトの控えは /data/inflation.json
+export const title = 'インフレ率';
+// 「経済指標」の一覧に出すカード（order の小さい順に並ぶ）
+export const card = {
+  order: 30,
+  label: 'MONTHLY ── 国際決済銀行',
+  text: '消費者物価の前年同月比。主要13の国・地域、2000年から。',
+};
+
+export async function fetchData() {
+  const values = await bisSeries('WS_LONG_CPI', (a) => `M.${a}.771`); // 消費者物価指数の前年同月比（%）
+  return monthlyDataset([
+    { key: 'inflation', label: 'インフレ率', unit: 'pct', digits: 1, note: '消費者物価指数の前年同月比（ユーロ圏は HICP）', values },
+  ]);
+}

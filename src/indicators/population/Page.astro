@@ -1,8 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
-import { getDataset, pickIndicators } from '../../indicators.mjs';
-const all = await getDataset('population');
+import { getDataset, pickIndicators } from '../shared/dataset.mjs';
+import * as page from './data.mjs';
+const all = await getDataset(page);
 const total = pickIndicators(all, ['population', 'popgrowth']);
 const ages = pickIndicators(all, ['age0014', 'age1564', 'age65']);
 ---

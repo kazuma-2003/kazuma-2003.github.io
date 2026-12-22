@@ -1,8 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
-import { getDataset, pickIndicators } from '../../indicators.mjs';
-const picked = pickIndicators(await getDataset('rates'), ['deposit', 'policy', 'shortPrime', 'longPrime']);
+import { getDataset, pickIndicators } from '../shared/dataset.mjs';
+import * as page from './data.mjs';
+const picked = pickIndicators(await getDataset(page), ['deposit', 'policy', 'shortPrime', 'longPrime']);
 const data = picked && { ...picked, source: '日本銀行、国際決済銀行（BIS）、IMF ほか（下の表）', sourceUrl: '#sources' };
 const link = {
   boj: 'https://www.stat-search.boj.or.jp/',
