@@ -1,0 +1,34 @@
+---
+import Base from '../../layouts/Base.astro';
+import IndicatorChart from '../../components/IndicatorChart.astro';
+import { getDataset } from '../shared/dataset.mjs';
+import * as page from './data.mjs';
+const data = await getDataset(page);
+---
+<Base title="投資 ── 経済指標">
+  <section class="page-hero">
+    <div class="wrap"><div class="label"><a href="/data/">DATA</a> ── ANNUAL</div><h1>投資</h1></div>
+  </section>
+  <section class="wrap data-page">
+    <p class="data-lead">
+      投資額は、1年間に新しく加わった建物、設備、インフラ、ソフトウェアなどの額（総固定資本形成）で、民間と政府の両方を含みます。
+      資本ストックは、これまでの投資が積み上がり、古くなった分を差し引いて残っている資本の額です。
+      名目はその年の価格を各年の為替レートで米ドルに換算した値なので、為替の動きも映します。実質は物価と為替の変動を除いた値（2015年価格）です。
+    </p>
+    {data
+      ? <IndicatorChart data={data} defaults={['USA', 'CHN', 'JPN', 'DEU', 'IND']} log csvName="investment" />
+      : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
+    <section class="data-sub" id="investment-sources">
+      <h2>出典と計算のしかた</h2>
+      <p class="data-lead">
+        投資額は<a href="https://databank.worldbank.org/source/world-development-indicators" target="_blank" rel="noopener">世界銀行 World Development Indicators</a> の値です。
+        中国の実質投資額は公表されていないため、在庫の増減を含む実質の総資本形成に、名目での固定資本の割合を掛けた推計値を載せています（1995年から）。
+      </p>
+      <p class="data-lead">
+        資本ストックは <a href="https://www.rug.nl/ggdc/productivity/pwt/" target="_blank" rel="noopener">Penn World Table</a>（Feenstra, Inklaar and Timmer, 2015、CC BY 4.0）の推計から計算しています。
+        名目は購買力平価での額を市場の為替レートでの額に直したもの、実質は2015年の名目額を不変価格での伸びで延ばしたものです。
+        各国の政府が公表する値とは、対象や償却の見積もりが違うため一致しません。数年おきに改定される統計なので、最新の年は投資額より遅れます。新しい版が出ているかは、毎月2回確かめています。世界全体の値はありません。
+      </p>
+    </section>
+  </section>
+</Base>

@@ -8,6 +8,7 @@
 | `gni/` | GNI（/data/gni/） | /data/gni.json |
 | `inflation/` | インフレ率（/data/inflation/） | /data/inflation.json |
 | `interest/` | 金利（/data/interest/） | /data/interest.json |
+| `investment/` | 投資（/data/investment/） | /data/investment.json |
 | `population/` | 人口（/data/population/） | /data/population.json |
 | `age-structure/` | 人口構成（/data/age-structure/） | /data/age-structure.json |
 
