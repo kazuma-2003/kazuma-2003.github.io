@@ -1,7 +1,7 @@
 ---
 // 経済指標のグラフと表。データをページに埋め込み、src/scripts/indicator-chart.ts が描く。
 interface Props {
-  data: any; // src/indicators.mjs の fetchGdpGni / fetchRates の戻り値
+  data: any; // src/indicators.mjs の fetchGdpGni / fetchRates / fetchPopulation の戻り値
   defaults: string[]; // 最初に選んでおく国
   country?: string; // 「1か国で見る」の最初の国
   countryView?: boolean; // 「1か国で見る」を出すか（単位がそろう指標だけ）

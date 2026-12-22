@@ -1,7 +1,7 @@
 // 毎日の確認（GitHub Actions）で使う：世界銀行・BIS の最新値と、公開中のサイトが表示している値を比べる。
 // どれか1つでも違っていれば（＝どこかの機関が更新した）changed=true を出し、サイトを作り直させる。
 //   流れる帯の GDP ………… /gdp.json
-//   経済指標のページ ……… /data/gdp-gni.json, /data/rates.json
+//   経済指標のページ ……… /data/gdp-gni.json, /data/rates.json, /data/population.json
 import { appendFileSync } from 'node:fs';
 import { fetchGdp, gdpKey } from '../src/gdp-source.mjs';
 import { DATASETS, datasetKey, SITE } from '../src/indicators.mjs';

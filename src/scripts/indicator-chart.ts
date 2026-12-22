@@ -3,7 +3,7 @@
 //   比べる（compare）……… 1つの指標を、選んだ国どうしで比べる
 //   1か国（country）……… 1つの国の、複数の指標を重ねて見る（単位がそろう指標のページだけ）
 
-interface Indicator { key: string; label: string; unit: 'usd' | 'usdpc' | 'pct'; note: string; digits?: number; data: Record<string, (number | null)[]> }
+interface Indicator { key: string; label: string; unit: 'usd' | 'usdpc' | 'pct' | 'people'; note: string; digits?: number; data: Record<string, (number | null)[]> }
 interface Dataset { source: string; sourceUrl: string; frequency: 'year' | 'month'; fetched: string; periods: string[]; countries: { code: string; name: string }[]; indicators: Indicator[] }
 interface Options { defaults: string[]; country: string; countryView: boolean; startView: 'compare' | 'country'; percentOf: string; log: boolean; csvName: string }
 
@@ -295,7 +295,7 @@ function init(root: HTMLElement) {
 
   function captionRender() {
     const u = state.view === 'compare' ? ind() : null;
-    const unitNote = (x: Indicator['unit']) => (x === 'pct' ? '単位：%' : x === 'usd' ? '単位：米ドル（兆＝1兆ドル、億＝1億ドル）' : '単位：米ドル');
+    const unitNote = (x: Indicator['unit']) => (x === 'pct' ? '単位：%' : x === 'usd' ? '単位：米ドル（兆＝1兆ドル、億＝1億ドル）' : x === 'people' ? '単位：人（億＝1億人、万＝1万人）' : '単位：米ドル');
     caption.textContent = u
       ? `${u.label}（${u.note}）　${unitNote(u.unit)}`
       : `${names.get(state.country)}　${data.indicators.map((i) => i.label).join('・')}　単位：%${opt.percentOf ? `（${opt.percentOf}）` : ''}`;
@@ -355,6 +355,7 @@ function minus(s: string) {
 function fmt(v: number, unit: Indicator['unit'], digits: number) {
   if (unit === 'pct') return minus(`${(Math.abs(v) < 0.5 * 10 ** -digits ? 0 : v).toFixed(digits)}%`);
   if (unit === 'usdpc') return `${Math.round(v).toLocaleString('ja-JP')}`;
+  if (unit === 'people') return v >= 1e8 ? `${(v / 1e8).toFixed(2)}億` : `${Math.round(v / 1e4).toLocaleString('ja-JP')}万`;
   if (Math.abs(v) >= 1e12) return `${(v / 1e12).toFixed(2)}兆`;
   return `${Math.round(v / 1e8).toLocaleString('ja-JP')}億`;
 }
@@ -362,6 +363,7 @@ function axisFmt(v: number, unit: Indicator['unit']) {
   if (unit === 'pct') return minus(`${+v.toFixed(2)}%`);
   if (unit === 'usdpc') return v >= 1000 ? `${+(v / 1000).toFixed(1)}千` : String(v);
   if (v === 0) return '0';
+  if (unit === 'people') return v >= 1e8 ? `${+(v / 1e8).toFixed(1)}億` : `${Math.round(v / 1e4).toLocaleString('ja-JP')}万`;
   if (Math.abs(v) >= 1e12) return `${+(v / 1e12).toFixed(1)}兆`;
   return `${+(v / 1e8).toFixed(0)}億`;
 }

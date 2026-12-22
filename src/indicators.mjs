@@ -1,12 +1,12 @@
 // 「経済指標」のページ（/data/…）に載せる各国の時系列を、公的機関の公開 API から取る。
-//   GDP、GNI、海外からの所得（年次）…… 世界銀行 World Development Indicators
+//   GDP、GNI、海外からの所得、人口（年次）…… 世界銀行 World Development Indicators
 //   インフレ率と金利（月次）…… 国際決済銀行（BIS）、日本銀行、IMF、欧州中央銀行（ECB）、カナダ銀行、FRED
 // サイトのビルドと、毎日の更新確認（scripts/gdp-changed.mjs）で共通に使う。
 // どちらの API にも繋がらないときは、公開中のサイトが持っている値（/data/*.json）を使う。
 
 export const SITE = 'https://kazuma-2003.github.io';
 
-// ---------------- GDP と GNI（世界銀行・年次） ----------------
+// ---------------- GDP と GNI、人口（世界銀行・年次） ----------------
 
 const WB_COUNTRIES = [
   ['WLD', '世界'], ['USA', '米国'], ['CHN', '中国'], ['DEU', 'ドイツ'], ['JPN', '日本'], ['IND', 'インド'],
@@ -30,10 +30,10 @@ const WB_INDICATORS = [
 const WB_INCOME = { receipts: 'BX.GSR.FCTY.CD', payments: 'BM.GSR.FCTY.CD' };
 const WB_FROM = 1990;
 
-// 最初の年の前年比も出せるよう、1年前から取る
-async function wbIndicator(id) {
+// 最初の年の前年比も出せるよう、既定では1年前から取る
+async function wbIndicator(id, from = WB_FROM - 1) {
   const codes = WB_COUNTRIES.map(([c]) => c).join(';');
-  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${WB_FROM - 1}:2100&per_page=20000`;
+  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${from}:2100&per_page=20000`;
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`World Bank API ${res.status}`);
   const [, rows] = await res.json();
@@ -91,6 +91,36 @@ function incomeIndicators(gdpRows, receiptRows, paymentRows, periods) {
     { key: 'payments', label: '支払', unit: 'pct', digits: 1, note: '海外へ支払った所得、GDP比', data: ratio((_, q) => q) },
     { key: 'balance', label: '収支', unit: 'pct', digits: 1, note: '受取 − 支払、GDP比', data: ratio((r, q) => r - q) },
   ];
+}
+
+// 人口。世界銀行に値がある 1960年から載せる
+const POP_INDICATORS = [
+  { key: 'population', id: 'SP.POP.TOTL', label: '総人口', unit: 'people', digits: 0, note: '各年の年央' },
+  { key: 'popgrowth', id: 'SP.POP.GROW', label: '人口増加率', unit: 'pct', digits: 2, note: '前年比' },
+  { key: 'age0014', id: 'SP.POP.0014.TO.ZS', label: '0〜14歳', unit: 'pct', digits: 1, note: '年少人口、総人口比' },
+  { key: 'age1564', id: 'SP.POP.1564.TO.ZS', label: '15〜64歳', unit: 'pct', digits: 1, note: '生産年齢人口、総人口比' },
+  { key: 'age65', id: 'SP.POP.65UP.TO.ZS', label: '65歳以上', unit: 'pct', digits: 1, note: '老年人口、総人口比（高齢化率）' },
+];
+const POP_FROM = 1960;
+
+export async function fetchPopulation() {
+  const raw = await Promise.all(POP_INDICATORS.map((i) => wbIndicator(i.id, POP_FROM)));
+  const last = Math.max(POP_FROM, ...raw.flat().filter((r) => r.value != null).map((r) => Number(r.date)));
+  const periods = Array.from({ length: last - POP_FROM + 1 }, (_, i) => String(POP_FROM + i));
+  return {
+    source: '世界銀行 World Development Indicators',
+    sourceUrl: 'https://databank.worldbank.org/source/world-development-indicators',
+    frequency: 'year',
+    fetched: today(),
+    periods,
+    countries: WB_COUNTRIES.map(([code, name]) => ({ code, name })),
+    indicators: POP_INDICATORS.map(({ id, ...ind }, k) => {
+      const values = new Map(raw[k].map((r) => [`${r.countryiso3code}:${r.date}`, r.value]));
+      const at = (c, p) => values.get(`${c}:${p}`) ?? null;
+      const data = Object.fromEntries(WB_COUNTRIES.map(([c]) => [c, periods.map((p) => (at(c, p) == null ? null : round(at(c, p), ind.unit === 'pct' ? 3 : 0)))]));
+      return { ...ind, data };
+    }),
+  };
 }
 
 // ---------------- インフレ率と金利（月次） ----------------
@@ -280,6 +310,7 @@ function lastMonth() {
 export const DATASETS = {
   'gdp-gni': { fetch: fetchGdpGni, title: 'GDP・GNI・海外からの所得' },
   rates: { fetch: fetchRates, title: 'インフレ率と金利' },
+  population: { fetch: fetchPopulation, title: '人口' },
 };
 
 // 表示に関わる値だけを比べるための文字列（取得日は除く）
