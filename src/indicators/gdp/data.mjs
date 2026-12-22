@@ -1,7 +1,7 @@
 // GDP のページのデータ。世界銀行の年次の値で、GDP と GNI の差（海外との所得）も載せる。
-import { incomeAbroad, wbDataset } from '../shared/worldbank.mjs';
+import { INCOME_ABROAD, incomeAbroad, WORLD_BANK, wbDataset } from '../shared/worldbank.mjs';
 
-export const name = 'gdp'; // フォルダ名と同じ。ページは /data/gdp/、公開サイトの控えは /data/gdp.json
+export const name = 'gdp'; // フォルダ名と同じ。ページは /data/gdp/、公開サイトに出す値は /data/gdp.json
 export const title = 'GDP';
 // 「経済指標」の一覧に出すカード（order の小さい順に並ぶ）
 export const card = {
@@ -18,6 +18,9 @@ const INDICATORS = [
   { key: 'growth', id: 'NY.GDP.MKTP.KD.ZG', label: '実質GDP成長率', unit: 'pct', digits: 1, note: '前年比' },
 ];
 const FROM = 1990;
+
+// 値の説明。値そのものは data.csv にある
+export const about = { ...WORLD_BANK, indicators: [...INDICATORS, ...INCOME_ABROAD] };
 
 export async function fetchData() {
   const d = await wbDataset(INDICATORS, FROM);

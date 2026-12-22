@@ -5,8 +5,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP と経済指標のページの値を世界銀行・BIS の最新値と比べ、
-  # 値が更新されていたときだけサイトを作り直す（下の check）
+  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP と経済指標の最新値を各機関から取り、
+  # 値が変わっていたときだけ、データのファイルを保存（コミット）してサイトを作り直す（下の update）
   schedule:
     - cron: '0 21 * * *'
     - cron: '0 9 * * *'
@@ -22,27 +22,55 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # 定期実行のときだけ：世界銀行・BIS の値が公開中のサイトと違うかを確かめる
-  check:
+  # 定期実行のときだけ：最新値を取り、変わったデータのファイルだけを main に保存する
+  update:
     if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
-      changed: ${{ steps.gdp.outputs.changed }}
+      changed: ${{ steps.data.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - id: gdp
-        run: node scripts/gdp-changed.mjs
+      - id: data
+        run: node scripts/update-data.mjs
+      # ページごとに1つのコミットにする。GITHUB_TOKEN での push は、このワークフローを新たに起動しない
+      - name: 変わったデータを保存する
+        run: |
+          git config user.name 'M.K.'
+          git config user.email '308155001+kazuma-2003@users.noreply.github.com'
+          git add -- src/data/gdp.json 'src/indicators/*/data.csv'
+          files=$(git diff --cached --name-only)
+          [ -n "$files" ] || exit 0
+          for f in $files; do
+            case "$f" in
+              src/data/gdp.json) name=ticker ;;
+              *) name=$(basename "$(dirname "$f")") ;;
+            esac
+            git commit -q -m "データを更新: $name" -- "$f"
+          done
+          # 取得しているあいだに記事が公開されていたら、その上に載せ直して送る
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
 
   build:
-    needs: check
+    needs: update
     # push・手動ではいつも作る。定期実行では値が変わったときだけ作る。
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.check.outputs.changed == 'true') }}
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.update.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     steps:
+      # いつも main の先頭から作る（順番待ちのあいだに保存されたデータや記事を取りこぼさないため）
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 24

@@ -1,23 +1,12 @@
 // 流れる帯（ティッカー）に出す各国の GDP。
-// ビルドのたびに世界銀行の公開 API から最新値を取り、取れなければ控え（src/data/gdp.json）を使う。
-// 世界銀行が値を更新したら、毎日の確認（.github/workflows/deploy.yml）がそれを見つけてサイトを作り直す。
-// 控えの更新：npm run update:gdp
-import snapshot from './data/gdp.json';
-import { fetchGdp } from './gdp-source.mjs';
+// 値は src/data/gdp.json に保存してあり、世界銀行が更新すると、毎日の確認（.github/workflows/deploy.yml）が保存し直してサイトを作り直す。
+// 手元での更新：npm run update:data -- ticker
+import saved from './data/gdp.json';
 
 export interface GdpRow { code: string; name: string; year: string; gdp: number; growth: number | null }
 export interface GdpData { source: string; fetched: string; rows: GdpRow[] }
 
-let cached: Promise<GdpData> | null = null;
-
-// 全ページで1回だけ取得する。失敗したら控えを使う（ビルドは止めない）。
-export function getGdp(): Promise<GdpData> {
-  cached ??= fetchGdp().catch((e: Error) => {
-    console.warn(`[gdp] 世界銀行から取得できなかったため控えを使います：${e.message}`);
-    return snapshot as GdpData;
-  });
-  return cached;
-}
+export const getGdp = () => saved as GdpData;
 
 // 30,769,700,000,000 → 「30.77兆ドル」
 export function formatUsd(v: number): string {

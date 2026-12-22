@@ -3,6 +3,9 @@ dist/
 .astro/
 .DS_Store
 
+# 経済指標のデータベース（npm run sql で作る。元の値は src/indicators/○○/data.csv）
+indicators.sqlite
+
 # 管理画面：下書き・一時非公開の記事とその画像、ゴミ箱は Git に載せない
 src/content/private/
 public/images/*/

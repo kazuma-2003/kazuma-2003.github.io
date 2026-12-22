@@ -1,15 +1,27 @@
 // 金利のページのデータ（月次）。日本銀行、国際決済銀行（BIS）、IMF、欧州中央銀行（ECB）、カナダ銀行、FRED から取る。
-import { BIS_FROM, bisSeries, monthlyDataset } from '../shared/bis.mjs';
-import { fetchLive } from '../shared/dataset.mjs';
+import { BIS, BIS_FROM, bisSeries, monthlyDataset } from '../shared/bis.mjs';
+import { readRows } from '../shared/store.mjs';
 import { lastMonth, monthsUntil, pad } from '../shared/util.mjs';
 
-export const name = 'interest'; // フォルダ名と同じ。ページは /data/interest/、公開サイトの控えは /data/interest.json
+export const name = 'interest'; // フォルダ名と同じ。ページは /data/interest/、公開サイトに出す値は /data/interest.json
 export const title = '金利';
 // 「経済指標」の一覧に出すカード（order の小さい順に並ぶ）
 export const card = {
   order: 40,
   label: 'MONTHLY ── 日本銀行・国際決済銀行ほか',
   text: '預金金利、政策金利（日本は無担保コールレート）、短期・長期プライムレート。主要13の国・地域、2000年から。',
+};
+
+// 値の説明。値そのものは data.csv にある
+export const about = {
+  ...BIS,
+  source: '日本銀行、国際決済銀行（BIS）、IMF ほか',
+  indicators: [
+    { key: 'deposit', label: '預金金利', unit: 'pct', digits: 2, note: '日本は定期預金の新規受入分の平均。預金の種類と期間は国によって違う' },
+    { key: 'policy', label: '政策金利', unit: 'pct', digits: 2, note: '日本は無担保コールレート（オーバーナイト物）の月平均、ほかは月末時点' },
+    { key: 'shortPrime', label: '短期プライムレート', unit: 'pct', digits: 2, note: '日本・米国・カナダ以外は、これに近い貸出金利' },
+    { key: 'longPrime', label: '長期プライムレート', unit: 'pct', digits: 2, note: '日本だけの金利' },
+  ],
 };
 
 // 金利は国ごとに出どころが違う。どれも { 指標: { 地域コード: Map(YYYY-MM → 値) } } の形で返す。
@@ -96,7 +108,7 @@ async function imfRates() {
   return out;
 }
 
-// 出どころごとの取得。covers は、その出どころが受け持つ [指標, 地域]（取れないときに公開中の値で埋める範囲）
+// 出どころごとの取得。covers は、その出どころが受け持つ [指標, 地域]（取れないときに保存してある値で埋める範囲）
 const RATE_SOURCES = [
   { name: '日本銀行（コールレート）', covers: [['policy', 'JP']], get: async () => ({ policy: { JP: await bojSeries('FM02', 'STRACLUCON') } }) },
   { name: '日本銀行（定期預金）', covers: [['deposit', 'JP']], get: async () => ({ deposit: { JP: await bojSeries('IR03', 'DLDRK_DLDR442DB') } }) },
@@ -110,30 +122,25 @@ const RATE_SOURCES = [
 export async function fetchData() {
   const [policy, ...parts] = await Promise.all([
     bisSeries('WS_CBPOL', (a) => `M.${a}`), // 政策金利（月末時点、%）
-    // 金利の出どころは多いので、1つに繋がらなくても全体は止めず、そこだけ公開中の値を使う
-    ...RATE_SOURCES.map((s) => s.get().catch(async (e) => {
-      console.warn(`[indicators] ${s.name} から取得できなかったため、公開中の値を使います：${e.message}`);
-      return liveRates(s.covers);
+    // 金利の出どころは多いので、1つに繋がらなくても全体は止めず、そこだけ保存してある値を使う
+    ...RATE_SOURCES.map((s) => s.get().catch((e) => {
+      console.warn(`[indicators] ${s.name} から取得できなかったため、保存してある値を使います：${e.message}`);
+      return savedRates(s.covers);
     })),
   ]);
   policy.delete('JP'); // 日本の政策金利は、無担保コールレート（日本銀行）を使う
   const maps = { deposit: new Map(), policy, shortPrime: new Map(), longPrime: new Map() };
   for (const part of parts) for (const [key, areas] of Object.entries(part)) for (const [a, m] of Object.entries(areas)) maps[key].set(a, m);
-  return monthlyDataset([
-    { key: 'deposit', label: '預金金利', unit: 'pct', digits: 2, note: '日本は定期預金の新規受入分の平均。預金の種類と期間は国によって違う', values: maps.deposit },
-    { key: 'policy', label: '政策金利', unit: 'pct', digits: 2, note: '日本は無担保コールレート（オーバーナイト物）の月平均、ほかは月末時点', values: maps.policy },
-    { key: 'shortPrime', label: '短期プライムレート', unit: 'pct', digits: 2, note: '日本・米国・カナダ以外は、これに近い貸出金利', values: maps.shortPrime },
-    { key: 'longPrime', label: '長期プライムレート', unit: 'pct', digits: 2, note: '日本だけの金利', values: maps.longPrime },
-  ]);
+  return monthlyDataset(about.indicators.map(({ key }) => ({ key, values: maps[key] })));
 }
 
-// 公開中の /data/interest.json から、covers の範囲を取り出す（まだ載っていなければ空）
-async function liveRates(covers) {
-  const live = await fetchLive(name).catch(() => null);
+// 保存してある値から、covers の範囲を取り出す（まだなければ空）
+function savedRates(covers) {
+  const rows = readRows(name);
   const out = {};
   for (const [key, area] of covers) {
-    const values = live?.indicators.find((i) => i.key === key)?.data[area];
-    if (values) (out[key] ??= {})[area] = new Map(live.periods.map((p, i) => [p, values[i]]).filter(([, v]) => v != null));
+    const values = rows.filter((r) => r.indicator === key && r.area === area).map((r) => [r.period, r.value]);
+    if (values.length) (out[key] ??= {})[area] = new Map(values);
   }
   return out;
 }

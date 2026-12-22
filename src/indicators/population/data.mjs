@@ -1,7 +1,7 @@
 // 人口のページのデータ。世界銀行の年次の値で、値がある 1960年から載せる。
-import { wbDataset } from '../shared/worldbank.mjs';
+import { WORLD_BANK, wbDataset } from '../shared/worldbank.mjs';
 
-export const name = 'population'; // フォルダ名と同じ。ページは /data/population/、公開サイトの控えは /data/population.json
+export const name = 'population'; // フォルダ名と同じ。ページは /data/population/、公開サイトに出す値は /data/population.json
 export const title = '人口';
 // 「経済指標」の一覧に出すカード（order の小さい順に並ぶ）
 export const card = {
@@ -18,5 +18,8 @@ const INDICATORS = [
   { key: 'age65', id: 'SP.POP.65UP.TO.ZS', label: '65歳以上', unit: 'pct', digits: 1, note: '老年人口、総人口比（高齢化率）' },
 ];
 const FROM = 1960;
+
+// 値の説明。値そのものは data.csv にある
+export const about = { ...WORLD_BANK, indicators: INDICATORS };
 
 export const fetchData = () => wbDataset(INDICATORS, FROM);

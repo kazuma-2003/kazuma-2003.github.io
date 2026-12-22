@@ -2,7 +2,7 @@
 
 「経済指標」（/data/）のページは、1ページ1フォルダで独立しています。
 
-| フォルダ | ページ | 控え |
+| フォルダ | ページ | 公開サイトに出す値 |
 |---|---|---|
 | `gdp/` | GDP（/data/gdp/） | /data/gdp.json |
 | `gni/` | GNI（/data/gni/） | /data/gni.json |
@@ -10,17 +10,49 @@
 | `interest/` | 金利（/data/interest/） | /data/interest.json |
 | `population/` | 人口（/data/population/） | /data/population.json |
 
-各フォルダの中身は2つです。
+各フォルダの中身は3つです。
 
 - `data.mjs` …… どの値をどこから取るか、ページの名前、一覧に出すカードの文章
+- `data.csv` …… 保存した値。自動で更新されるので、手では直しません
 - `Page.astro` …… ページの見出し、説明文、グラフの置き方
 
-1つのページを直すときは、そのフォルダだけを変えます。フォルダを足すと、ページ、控え、一覧のカード、
-毎日2回の更新確認（`scripts/gdp-changed.mjs`）に自動で加わります。
+1つのページを直すときは、そのフォルダだけを変えます。フォルダを足すと、ページ、一覧のカード、
+毎日2回の更新に自動で加わります。足したときは `npm run update:data -- フォルダ名` で最初の値を保存します。
+
+## 値の保存と更新
+
+サイトは、提供元ではなく `data.csv` の値から作ります。提供元につながらない日も、保存した値で作れます。
+
+毎日 6:00 と 18:00 に、GitHub Actions が `scripts/update-data.mjs` で最新値を取ります。値が変わったページの
+`data.csv` だけを、1ページ1コミットで自動で保存し、サイトを作り直します。流れる帯の GDP（`src/data/gdp.json`）も同じです。
+いつどの値が改定されたかは、`data.csv` の `updated` の列（その値を保存した日）と Git の履歴でわかります。
+
+ある国のある指標の値が急に1割を超えて減ったときは、提供元の不具合とみて、その系列だけ前の値を残します
+（GitHub の Actions の画面に注意が出ます）。
+
+手元で `npm run update:data` を動かすと `data.csv` が変わります。保存しないときは
+`git restore src/indicators src/data/gdp.json` で戻してください。変わったままだと、管理画面からの公開が
+「同じファイルが変更されている」と止まることがあります。
+
+## SQL で使う
+
+サイトを作るときに、全ページの `data.csv` から SQLite のデータベースを組み立てます（`shared/db.mjs`、Node.js 22.13 以上）。
+ページからは `getDb()`（`shared/dataset.mjs`）で使えます。手元で試すには、次のようにします。
+
+```
+npm run sql -- "SELECT year, value FROM data WHERE page='gdp' AND indicator='growth' AND country='日本'"
+npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける）
+```
+
+`data` に全部の値が入っています。列は `page`、`indicator`、`label`、`country`、`area`、`period`、`year`、`value`、`unit`、
+`frequency`、`updated` です。国のコード（`area`）は提供元で違うので、ページをまたぐときは `country` と `year` で結びつけます。
+海外との所得（`receipts`、`payments`、`balance`）は `gdp` と `gni` の両方にあるので、`page` も指定してください。
 
 `shared/` は複数のページで使う部品です。変えると、使っているページすべてに影響します。
 
-- `dataset.mjs` …… 控えの読み書き
+- `store.mjs` …… `data.csv` の読み書き
+- `db.mjs` …… データベースの組み立て
+- `dataset.mjs` …… ページへの値の受け渡し
 - `worldbank.mjs` …… 世界銀行からの取得と、海外との所得の計算（GDP、GNI、人口）
 - `IncomeAbroad.astro` …… 「GDP と GNI の差」の節（GDP、GNI）
 - `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）

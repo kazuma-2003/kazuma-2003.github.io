@@ -19,7 +19,7 @@ const path = Astro.url.pathname;
 
 const posts = await getPosts();
 const latest = posts[0];
-const gdp = await getGdp();
+const gdp = getGdp();
 const gdpYears = [...new Set(gdp.rows.map((r) => r.year))].join('・');
 const nav = [
   { href: '/', label: '記事', on: path === '/' || path.startsWith('/posts') },

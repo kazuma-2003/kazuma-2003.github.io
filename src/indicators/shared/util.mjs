@@ -4,7 +4,7 @@ export function round(v, digits) {
   return Math.round(v * f) / f;
 }
 export const pad = (n) => String(n).padStart(2, '0');
-export const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }); // 日本時間の YYYY-MM-DD
 
 // from から last までの月（YYYY-MM）
 export function monthsUntil(last, from) {

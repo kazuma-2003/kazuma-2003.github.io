@@ -55,6 +55,8 @@ npm run new -- ファイル名 経済分析   # 分類は 経済分析 / 理論 
 npm run dev            # http://localhost:4321（下書きも表示）
 npm run build          # dist/ に本番用を生成（下書きは除外）
 npm run admin          # 管理画面だけを起動（ブログを書く.bat と同じ）
+npm run update:data    # 経済指標の最新値を取って保存する（ふだんは GitHub が毎日2回自動で行う）
+npm run sql -- "SQL"   # 保存した経済指標を SQL で調べる（src/indicators/README.md）
 npm run build:editor   # 管理画面のエディタを作り直す（tools/writer/editor-src.js を変えたとき）
 ```
 

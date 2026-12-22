@@ -1,5 +1,5 @@
-// 各国の GDP を世界銀行の公開 API から取る処理。サイトのビルド（src/gdp.ts）と、
-// 毎日の更新確認（scripts/gdp-changed.mjs）・控えの更新（scripts/update-gdp.mjs）で共通に使う。
+// 各国の GDP を世界銀行の公開 API から取る処理。値の更新（scripts/update-data.mjs）で使い、
+// 取った値は src/data/gdp.json に保存する。サイトのビルド（src/gdp.ts）はその保存した値を読む。
 
 // 表示する国・地域（日本語名）。世界合計を先頭に、残りは GDP の大きい順に並べ替える。
 export const GDP_COUNTRIES = {
@@ -32,7 +32,7 @@ export async function fetchGdp() {
   }
   if (rows.length < 5) throw new Error('GDP データが足りません');
   rows.sort((a, b) => (a.code === 'WLD' ? -1 : b.code === 'WLD' ? 1 : b.gdp - a.gdp));
-  return { source: GDP_SOURCE, fetched: new Date().toISOString().slice(0, 10), rows };
+  return { source: GDP_SOURCE, fetched: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Tokyo' }), rows };
 }
 
 // 表示に関わる値だけを比べるための文字列（取得日は除く）
