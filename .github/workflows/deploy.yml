@@ -5,21 +5,41 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # 毎週月曜 6:00（日本時間）に作り直し、流れる帯の GDP を世界銀行の最新値に更新する
+  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP を世界銀行の最新値と比べ、
+  # 値が更新されていたときだけサイトを作り直す（下の check）
   schedule:
-    - cron: '0 21 * * 0'
+    - cron: '0 21 * * *'
+    - cron: '0 9 * * *'
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# 定期の確認が、記事の公開による作り直しの途中で始まっても、それを止めないように順番待ちにする
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  # 定期実行のときだけ：世界銀行の値が公開中のサイトと違うかを確かめる
+  check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.gdp.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: gdp
+        run: node scripts/gdp-changed.mjs
+
   build:
+    needs: check
+    # push・手動ではいつも作る。定期実行では値が変わったときだけ作る。
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.check.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +55,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
