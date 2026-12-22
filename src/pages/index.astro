@@ -25,7 +25,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
       <h1 class="masthead">{SITE_TITLE}</h1>
       <HeroMedia />
       <div class="actions">
-        {latest && <a class="btn" href={`/posts/${latest.id}/`}>最新の論考を読む →</a>}
+        {latest && <a class="btn" href={`/posts/${latest.id}/`}>最新の記事を読む →</a>}
         <a class="btn ghost" href="#cats">分類から探す</a>
       </div>
     </div>
@@ -34,7 +34,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
   {latest && (
     <section class="block" id="latest">
       <div class="wrap">
-        <div class="sec-head"><div><div class="label">§01 ── LATEST</div><h2>最新の論考</h2></div></div>
+        <div class="sec-head"><div><div class="label">§01 ── LATEST</div><h2>最新の記事</h2></div></div>
         <PostCard post={latest} no={no.get(latest.id)} feature />
       </div>
     </section>
@@ -42,7 +42,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
 
   <section class="block" id="all">
     <div class="wrap">
-      <div class="sec-head"><div><div class="label">§02 ── ARCHIVE</div><h2>すべての論考</h2></div></div>
+      <div class="sec-head"><div><div class="label">§02 ── ARCHIVE</div><h2>すべての記事</h2></div></div>
       <div class="filters" role="group" aria-label="分類で絞り込む">
         <button type="button" data-filter="" aria-pressed="true">すべて</button>
         {CATEGORIES.map((c) => <button type="button" data-filter={c} aria-pressed="false">{c}</button>)}
@@ -54,7 +54,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
           {posts.map((p) => <PostCard post={p} no={no.get(p.id)} />)}
         </div>
       )}
-      <p class="empty" id="filter-empty" hidden>この分類の論考はまだありません。</p>
+      <p class="empty" id="filter-empty" hidden>この分類の記事はまだありません。</p>
     </div>
   </section>
 
@@ -66,7 +66,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
           <a class={`cat-tile ${CATEGORY_INFO[c].cls}`} href={`/?c=${encodeURIComponent(c)}#all`} data-cat-link={c}>
             <span class="n">{pad2(i + 1)}</span>
             <div class="t">{c}</div>
-            <span class="count">{counts[c]} 本の論考</span>
+            <span class="count">{counts[c]} 本の記事</span>
           </a>
         ))}
       </div>
@@ -75,7 +75,7 @@ const updated = posts.reduce<Date | null>((m, p) => {
 
   <div class="stats">
     <div class="wrap">
-      <div class="stat"><div class="v">{pad2(posts.length)}</div><div class="k">公開中の論考</div></div>
+      <div class="stat"><div class="v">{pad2(posts.length)}</div><div class="k">公開中の記事</div></div>
       <div class="stat"><div class="v">{totalChars.toLocaleString('en-US')}</div><div class="k">総文字数</div></div>
       <div class="stat"><div class="v">{FOUNDED}</div><div class="k">創刊</div></div>
       <div class="stat"><div class="v">{updated ? dotDate(updated).slice(5) : '--'}</div><div class="k">最終更新</div></div>

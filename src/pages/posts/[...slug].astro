@@ -49,7 +49,7 @@ const cls = CATEGORY_INFO[d.category as Category]?.cls ?? 'misc';
   </article>
 
   <nav class="pager">
-    {older ? <a href={`/posts/${older.id}/`}><small>← 前の論考</small><span>{older.data.title}</span></a> : <a href="/"><small>← 記事一覧</small><span>トップへ戻る</span></a>}
-    {newer ? <a class="next" href={`/posts/${newer.id}/`}><small>次の論考 →</small><span>{newer.data.title}</span></a> : <span />}
+    {older ? <a href={`/posts/${older.id}/`}><small>← 前の記事</small><span>{older.data.title}</span></a> : <a href="/"><small>← 記事一覧</small><span>トップへ戻る</span></a>}
+    {newer ? <a class="next" href={`/posts/${newer.id}/`}><small>次の記事 →</small><span>{newer.data.title}</span></a> : <span />}
   </nav>
 </Base>
