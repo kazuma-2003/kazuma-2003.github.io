@@ -36,7 +36,8 @@ const BLOG = `http://localhost:${BLOG_PORT}`;
 const SITE = 'https://kazuma-2003.github.io';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const execGit = promisify(execFile);
-const git = (...args) => execGit('git', args, { cwd: ROOT }).catch((e) => {
+const git = (...args) => gitWith({}, ...args);
+const gitWith = (env, ...args) => execGit('git', args, { cwd: ROOT, env: { ...process.env, ...env } }).catch((e) => {
   // 失敗の理由が分かるよう、終了コードを添える（Windows で子プロセスが起動できないときは stderr が空になる）
   e.message = `${e.message.trim()}（git の終了コード ${e.code}）`;
   throw e;
@@ -190,11 +191,58 @@ async function articlePaths(slug) {
   return out;
 }
 
-async function commitAndPush(message, paths) {
+// GitHub 側の新しい変更（別の PC や GitHub の画面での編集など）を先に取り込む。取り込まないと push が拒まれる。
+// 記事のファイルに手を付ける前に呼ぶ。ここで失敗しても、手元の記事は元のまま。
+// git pull を2段に分け、接続の失敗と内容のぶつかりを区別して伝える。作業中の変更と重なるときは git が取り込みを断る。
+async function pullLatest() {
+  try {
+    await git('fetch', '-q');
+  } catch (e) {
+    throw new UserError(`GitHub から最新の状態を取り込めませんでした。インターネット接続を確認して、もう一度お試しください。\n（${(e.stderr || e.message).trim().split('\n')[0]}）`);
+  }
+  try {
+    await git('merge', '-q', '--ff', '--no-edit', '--no-overwrite-ignore', '@{u}');
+  } catch (e) {
+    const conflicts = (await git('diff', '--name-only', '--diff-filter=U').catch(() => ({ stdout: '' }))).stdout.trim();
+    if (conflicts) await git('merge', '--abort');
+    const files = conflicts ? conflicts.split('\n') : (e.stderr ?? '').split('\n').filter((l) => l.startsWith('\t')).map((l) => l.trim());
+    throw new UserError(files.length
+      ? `GitHub 側と手元で同じファイルが変更されているため、中止しました。手元のファイルは変えていません。\n（${files.join('、')}）`
+      : `GitHub 側の変更を取り込めなかったため、中止しました。手元の記事は変えていません。\n（${(e.stderr || e.message).trim().split('\n')[0]}）`);
+  }
+}
+
+// 最新の状態を取り込んでから記事の場所を調べ直す。取り込みで記事が消えた・状態が変わったときは、先へ進まない。
+async function pullAndLocate(slug, before) {
+  await pullLatest();
+  const loc = locate(slug);
+  if (loc?.file !== before.file) throw new UserError('GitHub 側でこの記事の公開状態が変わっていたため、中止しました。管理画面を読み込み直して確認してください。');
+  return loc;
+}
+
+// Git から外すことだけを記録する（非公開・削除）。画像などが手元に残っていると、パスを指定した commit は
+// それを登録し直してしまうので、最後の記録から作った一時的なインデックスで外して記録する。
+// ほかに git に登録済みの変更は巻き込まない。記録するものが無ければ false を返す。
+async function commitRemoval(message, paths) {
+  const env = { GIT_INDEX_FILE: join(STAGING, `index-${randomUUID()}`) };
+  try {
+    await gitWith(env, 'read-tree', 'HEAD');
+    await gitWith(env, 'rm', '-r', '-q', '--cached', '--ignore-unmatch', '--', ...paths);
+    if (!(await gitWith(env, 'diff', '--cached', '--name-only')).stdout.trim()) return false;
+    await gitWith(env, 'commit', '-q', '-m', message);
+    return true;
+  } finally {
+    rmSync(env.GIT_INDEX_FILE, { force: true });
+  }
+}
+
+// paths は変更を記録するもの、removed は untrack で Git から外したもの
+async function commitAndPush(message, paths, removed = []) {
   // この記事のファイルだけを記録する。ほかに git に登録済みの変更（作業中のデザインなど）があっても巻き込まない。
   if (paths.length) await git('add', '-A', '-f', '--', ...paths);
-  const staged = paths.length ? (await git('diff', '--cached', '--name-only', '--', ...paths)).stdout.trim() : '';
+  let staged = paths.length ? (await git('diff', '--cached', '--name-only', '--', ...paths)).stdout.trim() : '';
   if (staged) await git('commit', '-q', '-m', message, '--', ...paths);
+  if (removed.length) staged = await commitRemoval(message, removed);
   try {
     await git('push', '-q');
   } catch (e) {
@@ -380,8 +428,9 @@ const api = {
   // 公開（下書き・非公開 → 公開）または、公開中の記事の変更を反映
   async 'POST /api/publish'(req) {
     const { slug } = await json(req);
-    const loc = SLUG.test(slug ?? '') && locate(slug);
+    let loc = SLUG.test(slug ?? '') && locate(slug);
     if (!loc) throw new UserError('記事が見つかりません。');
+    loc = await pullAndLocate(slug, loc); // 号数を振る前に取り込む（号数の重複を防ぐため）
     const { data, body } = parse(readFileSync(loc.file, 'utf8'));
     const target = join(POSTS, `${slug}.md`);
     let message, issue = null;
@@ -421,8 +470,9 @@ const api = {
   // 一時非公開（公開中 → 非公開）。記事と画像は手元に残る。
   async 'POST /api/unpublish'(req) {
     const { slug } = await json(req);
-    const loc = SLUG.test(slug ?? '') && locate(slug);
+    let loc = SLUG.test(slug ?? '') && locate(slug);
     if (!loc?.published) throw new UserError('公開中の記事ではありません。');
+    loc = await pullAndLocate(slug, loc);
     const { data, body } = parse(readFileSync(loc.file, 'utf8'));
     data.draft = true;
     data.hidden = true;
@@ -431,7 +481,7 @@ const api = {
     await moveArticle(loc.file, target, serialize(data, body));
     try {
       await untrack([`src/content/posts/${slug}.md`, `public/images/${slug}`]);
-      await commitAndPush(`記事を非公開に: ${data.title}`, []);
+      await commitAndPush(`記事を非公開に: ${data.title}`, [], [`src/content/posts/${slug}.md`, `public/images/${slug}`]);
     } catch (e) {
       await moveArticle(target, loc.file, before);
       await git('reset', '-q', '--', `src/content/posts/${slug}.md`, `public/images/${slug}`).catch(() => {});
@@ -443,8 +493,9 @@ const api = {
   // 削除：ゴミ箱（trash/）へ移す。公開中ならサイトからも消す。
   async 'POST /api/delete'(req) {
     const { slug } = await json(req);
-    const loc = SLUG.test(slug ?? '') && locate(slug);
+    let loc = SLUG.test(slug ?? '') && locate(slug);
     if (!loc) throw new UserError('記事が見つかりません。');
+    if (loc.published) loc = await pullAndLocate(slug, loc);
     const { data } = parse(readFileSync(loc.file, 'utf8'));
     const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
     const bin = join(TRASH, `${stamp}-${slug}`);
@@ -455,7 +506,7 @@ const api = {
     if (loc.published) {
       try {
         await untrack([`src/content/posts/${slug}.md`, `public/images/${slug}`]);
-        await commitAndPush(`記事を削除: ${data.title}`, []);
+        await commitAndPush(`記事を削除: ${data.title}`, [], [`src/content/posts/${slug}.md`, `public/images/${slug}`]);
       } catch (e) {
         await git('reset', '-q', '--', `src/content/posts/${slug}.md`, `public/images/${slug}`).catch(() => {});
         rmSync(bin, { recursive: true, force: true });
