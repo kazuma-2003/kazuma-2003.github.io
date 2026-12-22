@@ -4,7 +4,7 @@ import IndicatorChart from '../../components/IndicatorChart.astro';
 import IncomeAbroad from '../../components/IncomeAbroad.astro';
 import { getDataset, pickIndicators } from '../../indicators.mjs';
 const all = await getDataset('gdp-gni');
-const data = pickIndicators(all, ['gdp', 'growth', 'gdppc']);
+const data = pickIndicators(all, ['gdp', 'gdpgrowth', 'realgdp', 'growth']);
 ---
 <Base title="GDP ── 経済指標">
   <section class="page-hero">
@@ -12,7 +12,8 @@ const data = pickIndicators(all, ['gdp', 'growth', 'gdppc']);
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
-      GDP（国内総生産）は、国内で生み出された付加価値の合計です。米ドル換算の値は為替レートの動きも映します。
+      GDP（国内総生産）は、国内で生み出された付加価値の合計です。名目はその年の価格、実質は物価の変動を除いた値（2015年価格）です。
+      名目GDP は各年の為替レートで米ドルに換算しているため、為替の動きも映します。名目の成長率は為替の影響を除くため自国通貨建てで計算し、世界全体の値はありません。
       海外とのあいだの所得のやりとりを加えた値は<a href="/data/gni/">GNI（国民総所得）のページ</a>にあります。
     </p>
     {data

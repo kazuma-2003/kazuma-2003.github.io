@@ -4,7 +4,7 @@ import IndicatorChart from '../../components/IndicatorChart.astro';
 import IncomeAbroad from '../../components/IncomeAbroad.astro';
 import { getDataset, pickIndicators } from '../../indicators.mjs';
 const all = await getDataset('gdp-gni');
-const data = pickIndicators(all, ['gni', 'gnipc']);
+const data = pickIndicators(all, ['gni', 'gnigrowth', 'realgni', 'realgnigrowth']);
 ---
 <Base title="GNI ── 経済指標">
   <section class="page-hero">
@@ -13,7 +13,8 @@ const data = pickIndicators(all, ['gni', 'gnipc']);
   <section class="wrap data-page">
     <p class="data-lead">
       GNI（国民総所得）は、<a href="/data/gdp/">GDP（国内総生産）</a>に、海外との所得のやりとり（利子・配当・賃金など）の純受取を加えたものです。
-      米ドル換算の値は為替レートの動きも映します。
+      名目はその年の価格、実質は物価の変動を除いた値（2015年価格）です。名目GNI は各年の為替レートで米ドルに換算しているため、為替の動きも映します。
+      名目の成長率は為替の影響を除くため自国通貨建てで計算し、世界全体の値はありません。実質GNI は、世界銀行が値を公表していない年の多い国があります（中国、ロシアなど）。
     </p>
     {data
       ? <IndicatorChart data={data} defaults={['USA', 'CHN', 'JPN', 'DEU', 'IND']} log csvName="gni" />

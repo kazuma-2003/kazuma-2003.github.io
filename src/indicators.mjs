@@ -14,21 +14,26 @@ const WB_COUNTRIES = [
   ['KOR', '韓国'], ['AUS', '豪州'], ['ESP', 'スペイン'], ['MEX', 'メキシコ'], ['IDN', 'インドネシア'],
 ];
 
-// key は画面と CSV で使う名前、unit は表示の仕方（src/scripts/indicator-chart.ts）
+// key は画面と CSV で使う名前、unit は表示の仕方（src/scripts/indicator-chart.ts）。
+// yoy は、取った値（自国通貨建ての金額）から前年比を計算して載せる指標
 const WB_INDICATORS = [
   { key: 'gdp', id: 'NY.GDP.MKTP.CD', label: '名目GDP', unit: 'usd', note: '米ドル換算（各年の為替レート）' },
+  { key: 'gdpgrowth', id: 'NY.GDP.MKTP.CN', label: '名目GDP成長率', unit: 'pct', yoy: true, note: '前年比、自国通貨建て' },
+  { key: 'realgdp', id: 'NY.GDP.MKTP.KD', label: '実質GDP', unit: 'usd', note: '2015年価格の米ドル' },
   { key: 'growth', id: 'NY.GDP.MKTP.KD.ZG', label: '実質GDP成長率', unit: 'pct', note: '前年比' },
-  { key: 'gdppc', id: 'NY.GDP.PCAP.CD', label: '1人当たりGDP', unit: 'usdpc', note: '米ドル換算' },
   { key: 'gni', id: 'NY.GNP.MKTP.CD', label: '名目GNI', unit: 'usd', note: '米ドル換算。GDP＋海外からの所得の純受取' },
-  { key: 'gnipc', id: 'NY.GNP.PCAP.CD', label: '1人当たりGNI', unit: 'usdpc', note: 'アトラス方式（世界銀行の所得分類に使う値）' },
+  { key: 'gnigrowth', id: 'NY.GNP.MKTP.CN', label: '名目GNI成長率', unit: 'pct', yoy: true, note: '前年比、自国通貨建て' },
+  { key: 'realgni', id: 'NY.GNP.MKTP.KD', label: '実質GNI', unit: 'usd', note: '2015年価格の米ドル' },
+  { key: 'realgnigrowth', id: 'NY.GNP.MKTP.KD.ZG', label: '実質GNI成長率', unit: 'pct', note: '前年比' },
 ];
 // GDP と GNI の差（海外との所得のやりとり）。国際収支統計の米ドルの値を、その年の名目GDP で割って載せる
 const WB_INCOME = { receipts: 'BX.GSR.FCTY.CD', payments: 'BM.GSR.FCTY.CD' };
 const WB_FROM = 1990;
 
+// 最初の年の前年比も出せるよう、1年前から取る
 async function wbIndicator(id) {
   const codes = WB_COUNTRIES.map(([c]) => c).join(';');
-  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${WB_FROM}:2100&per_page=20000`;
+  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${WB_FROM - 1}:2100&per_page=20000`;
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`World Bank API ${res.status}`);
   const [, rows] = await res.json();
@@ -49,9 +54,12 @@ export async function fetchGdpGni() {
   const index = new Map(periods.map((p, i) => [p, i]));
   const indicators = WB_INDICATORS.map((ind, k) => {
     const data = Object.fromEntries(WB_COUNTRIES.map(([c]) => [c, periods.map(() => null)]));
+    const amounts = new Map(raw[k].map((r) => [`${r.countryiso3code}:${r.date}`, r.value]));
     for (const r of raw[k]) {
       const i = index.get(r.date);
-      if (i !== undefined && r.value != null && data[r.countryiso3code]) data[r.countryiso3code][i] = round(r.value, ind.unit === 'pct' ? 3 : 0);
+      const prev = amounts.get(`${r.countryiso3code}:${r.date - 1}`);
+      const v = !ind.yoy ? r.value : r.value != null && prev ? (r.value / prev - 1) * 100 : null;
+      if (i !== undefined && v != null && data[r.countryiso3code]) data[r.countryiso3code][i] = round(v, ind.unit === 'pct' ? 3 : 0);
     }
     return { key: ind.key, label: ind.label, unit: ind.unit, note: ind.note, digits: 1, data };
   });
