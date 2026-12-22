@@ -63,25 +63,3 @@ export async function wbDataset(indicators, from) {
     }),
   };
 }
-
-// GDP と GNI の差にあたる、海外との所得の受取・支払・収支（受取 − 支払）。GDP と GNI のページの両方に載せる（表示は IncomeAbroad.astro）。
-// 国際収支統計の米ドルの値を、その年の名目GDP で割って GDP 比（%）にする。どれかの値がない年は空にする
-export const INCOME_ABROAD = [
-  { key: 'receipts', label: '受取', unit: 'pct', digits: 1, note: '海外から受け取った所得、GDP比' },
-  { key: 'payments', label: '支払', unit: 'pct', digits: 1, note: '海外へ支払った所得、GDP比' },
-  { key: 'balance', label: '収支', unit: 'pct', digits: 1, note: '受取 − 支払、GDP比' },
-];
-export async function incomeAbroad(periods) {
-  const from = Number(periods[0]);
-  const rows = await Promise.all(['NY.GDP.MKTP.CD', 'BX.GSR.FCTY.CD', 'BM.GSR.FCTY.CD'].map((id) => wbRows(id, from)));
-  const [gdp, receipts, payments] = rows.map(byCountryYear);
-  const ratio = (amount) => Object.fromEntries(WB_COUNTRIES.map(([c]) => [c, periods.map((p) => {
-    const [g, r, q] = [gdp(c, p), receipts(c, p), payments(c, p)];
-    return g == null || r == null || q == null ? null : round((amount(r, q) / g) * 100, 3);
-  })]));
-  return [
-    { key: 'receipts', data: ratio((r) => r) },
-    { key: 'payments', data: ratio((_, q) => q) },
-    { key: 'balance', data: ratio((r, q) => r - q) },
-  ];
-}
