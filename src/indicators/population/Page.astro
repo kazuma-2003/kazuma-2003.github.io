@@ -1,11 +1,9 @@
 ---
 import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
-import { getDataset, pickIndicators } from '../shared/dataset.mjs';
+import { getDataset } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
-const all = await getDataset(page);
-const total = pickIndicators(all, ['population', 'popgrowth']);
-const ages = pickIndicators(all, ['age0014', 'age1564', 'age65']);
+const data = await getDataset(page);
 ---
 <Base title="人口 ── 経済指標">
   <section class="page-hero">
@@ -15,18 +13,10 @@ const ages = pickIndicators(all, ['age0014', 'age1564', 'age65']);
     <p class="data-lead">
       総人口は、国籍を問わず、その国に住む人の数です。各年の年央の推計値で、あとから改定されることがあります。
       国ごとの差が大きいため、小さい国の動きは対数目盛にするか、中国やインドを外すと見やすくなります。
+      年齢ごとの内訳は<a href="/data/age-structure/">人口構成</a>のページにあります。
     </p>
-    {total
-      ? <IndicatorChart data={total} defaults={['JPN', 'USA', 'CHN', 'IND', 'DEU']} log csvName="population" />
+    {data
+      ? <IndicatorChart data={data} defaults={['JPN', 'USA', 'CHN', 'IND', 'DEU']} log csvName="population" />
       : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
-    <section class="data-sub">
-      <h2>年齢構成</h2>
-      <p class="data-lead">
-        総人口に占める、0〜14歳（年少人口）、15〜64歳（生産年齢人口）、65歳以上（老年人口）の割合です。65歳以上の割合は高齢化率とも呼ばれます。
-      </p>
-      {ages
-        ? <IndicatorChart data={ages} defaults={['JPN', 'USA', 'CHN', 'IND', 'DEU']} country="JPN" countryView startView="country" percentOf="総人口比" csvName="population-age" />
-        : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
-    </section>
   </section>
 </Base>

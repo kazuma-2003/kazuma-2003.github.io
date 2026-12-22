@@ -1,0 +1,71 @@
+---
+// 人口構成の帯グラフと表。1つの年について、選んだ国の年齢の内訳を並べる。データをページに埋め込み、age-chart.ts が描く。
+interface Props {
+  data: any; // getDataset の戻り値（値は人数）
+  modes: { key: string; label: string; keys: string[] }[]; // 年齢の区切り方。keys は若い順の指標
+  defaults: string[]; // 最初に選んでおく国
+}
+const { data, modes, defaults } = Astro.props;
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+---
+<section class="ind age" data-age>
+  <script type="application/json" class="age-data" set:html={json(data)} />
+  <script type="application/json" class="age-opts" set:html={json({ modes, defaults })} />
+  <div class="age-modes filters" role="group" aria-label="年齢の区切り方"></div>
+  <div class="ind-bar">
+    <div class="ind-ranges age-units" role="group" aria-label="単位"></div>
+    <label class="age-year"><span>年</span><input type="range" min="0" max={data.periods.length - 1} step="1" value={data.periods.length - 1} /><output></output></label>
+    <button type="button" class="ind-csv">CSV で保存</button>
+  </div>
+  <div class="ind-countries" role="group" aria-label="国・地域"></div>
+  <figure class="ind-chart">
+    <figcaption class="ind-caption"></figcaption>
+    <ul class="age-legend"></ul>
+    <div class="age-plot"></div>
+    <div class="ind-tip" hidden></div>
+  </figure>
+  <div class="ind-table-wrap"><table class="ind-table"></table></div>
+  <p class="ind-source">
+    出典：<a href={data.sourceUrl} target="_blank" rel="noopener">{data.source}</a>（{data.fetched} 更新）から計算。
+    表の行をクリックすると、その国をグラフに加えたり外したりできます。
+  </p>
+  <noscript><p>グラフと表の表示には JavaScript が必要です。</p></noscript>
+</section>
+<script>
+  import './age-chart.ts';
+</script>
+<style is:global>
+  /* 10歳ごとは若い順に濃くなる1色（暗い画面では明るくなる）。3区分は下の推移のグラフと同じ色（--s1〜--s3） */
+  .age {
+    --a1: #8eabd6; --a2: #7b98c2; --a3: #6985ae; --a4: #56729b; --a5: #456088; --a6: #344e75; --a7: #233d63; --a8: #132d52; --a9: #041d41;
+    --on-near: #0b1428; --on-far: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    .age {
+      --a1: #324b70; --a2: #455d81; --a3: #587092; --a4: #6d83a4; --a5: #8197b6; --a6: #97abc8; --a7: #adbfda; --a8: #c3d4ed; --a9: #dae9ff;
+      --on-near: #fff; --on-far: #0b1019;
+    }
+  }
+  .age-year { display: flex; align-items: center; gap: 10px; flex: 1 1 260px; max-width: 460px; color: var(--ink-2); }
+  .age-year input { flex: 1; min-width: 0; accent-color: var(--ink); }
+  .age-year output { font-family: var(--mono); font-size: 15px; color: var(--ink); min-width: 4em; }
+  .age-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; margin: 0 0 14px; padding: 0; font-size: 12.5px; color: var(--ink-2); }
+  .age-legend li { display: flex; align-items: center; gap: 6px; margin: 0; }
+  .age-legend i { width: 12px; height: 12px; }
+  .age-plot { padding-bottom: 8px; }
+  .age-row, .age-axis { display: grid; grid-template-columns: 92px minmax(0, 1fr) 72px; gap: 10px; align-items: center; }
+  .age-row { padding: 4px 0; font-size: 13.5px; }
+  .age-row:hover { background: var(--paper-2); }
+  .age-row .age-total { font-family: var(--mono); font-size: 12px; color: var(--ink-2); text-align: right; }
+  .age-bar { display: flex; gap: 2px; height: 24px; }
+  .age-bar span { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: center; line-height: 24px; font-family: var(--mono); font-size: 11px; white-space: nowrap; }
+  .age-axis { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .age-ticks { position: relative; height: 20px; border-top: 1px solid var(--rule); }
+  .age-ticks span { position: absolute; top: 3px; transform: translateX(-50%); white-space: nowrap; }
+  .age .ind-tip i { height: 10px; }
+  @media (max-width: 560px) {
+    .age-row, .age-axis { grid-template-columns: 72px minmax(0, 1fr) 56px; gap: 6px; }
+    .age-row { font-size: 12px; }
+    .age-row .age-total { font-size: 11px; }
+  }
+</style>

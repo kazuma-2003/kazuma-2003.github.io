@@ -10,12 +10,15 @@
 | `inflation/` | インフレ率（/data/inflation/） | /data/inflation.json |
 | `interest/` | 金利（/data/interest/） | /data/interest.json |
 | `population/` | 人口（/data/population/） | /data/population.json |
+| `age-structure/` | 人口構成（/data/age-structure/） | /data/age-structure.json |
 
 各フォルダの中身は3つです。
 
 - `data.mjs` …… どの値をどこから取るか、ページの名前、一覧に出すカードの文章
 - `data.csv` …… 保存した値。自動で更新されるので、手では直しません
 - `Page.astro` …… ページの見出し、説明文、グラフの置き方
+
+人口構成だけは、そのページ専用の帯グラフの部品（`AgeChart.astro` と `age-chart.ts`）も同じフォルダにあります。
 
 1つのページを直すときは、そのフォルダだけを変えます。フォルダを足すと、ページ、一覧のカード、
 毎日2回の更新に自動で加わります。足したときは `npm run update:data -- フォルダ名` で最初の値を保存します。
@@ -54,7 +57,7 @@ npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける
 - `store.mjs` …… `data.csv` の読み書き
 - `db.mjs` …… データベースの組み立て
 - `dataset.mjs` …… ページへの値の受け渡し
-- `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、GDP と GNI の差、人口）
+- `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、GDP と GNI の差、人口、人口構成）
 - `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）
 - `util.mjs` …… 日付や丸めの小さな道具
 

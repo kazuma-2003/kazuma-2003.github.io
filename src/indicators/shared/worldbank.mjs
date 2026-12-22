@@ -1,4 +1,4 @@
-// 世界銀行 World Development Indicators（年次）の取り方。GDP、GNI、人口のページで使う。
+// 世界銀行 World Development Indicators（年次）の取り方。GDP、GNI、GDP と GNI の差、人口、人口構成のページで使う。
 import { round } from './util.mjs';
 
 const WB_COUNTRIES = [
@@ -17,14 +17,15 @@ export const WORLD_BANK = {
 
 // 同じ系列を複数のページで使うとき（名目GDP など）は、1回だけ取る
 const cache = new Map();
-function wbRows(id, from) {
+// id は「;」でつなぐと、いくつかの系列をまとめて取れる（1回の応答は 20000 行まで）
+export function wbRows(id, from) {
   const key = `${id}:${from}`;
   if (!cache.has(key)) cache.set(key, fetchRows(id, from));
   return cache.get(key);
 }
 async function fetchRows(id, from) {
   const codes = WB_COUNTRIES.map(([c]) => c).join(';');
-  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${from}:2100&per_page=20000`;
+  const url = `https://api.worldbank.org/v2/country/${codes}/indicator/${id}?format=json&date=${from}:2100&per_page=20000${id.includes(';') ? '&source=2' : ''}`; // source=2 は World Development Indicators
   const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`World Bank API ${res.status}`);
   const [, rows] = await res.json();
