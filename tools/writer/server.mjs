@@ -662,11 +662,19 @@ if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDL
 
 // 記事の表示の仕組み（プラグイン・設定）が新しくなっていれば、前の仕組みで作った記事の控えを捨てる
 // （Astro はプラグインの中身の変更に気付かず、プレビューが前の見た目のままになるため。控えは自動で作り直される）
-const CACHE = join(ROOT, '.astro', 'data-store.json');
-if (existsSync(CACHE)) {
+// 更新日時では、入れ替えの後に古い画面で保存したときに見落とすので、中身の指紋を控えの隣に残して比べる。
+{
   const plugins = join(ROOT, 'src', 'plugins');
-  const files = [join(ROOT, 'astro.config.mjs'), join(ROOT, 'src', 'figure-caption.mjs'), join(ROOT, 'src', 'toc.mjs'), ...readdirSync(plugins).map((f) => join(plugins, f))];
-  if (files.some((f) => statSync(f).mtimeMs > statSync(CACHE).mtimeMs)) rmSync(CACHE, { force: true });
+  const files = ['astro.config.mjs', 'src/figure-caption.mjs', 'src/toc.mjs'].map((f) => join(ROOT, f)).concat(readdirSync(plugins).map((f) => join(plugins, f)));
+  const hash = createHash('sha256');
+  for (const f of files) hash.update(readFileSync(f));
+  const now = hash.digest('hex');
+  const record = join(ROOT, '.astro', 'render-version');
+  if (!existsSync(record) || readFileSync(record, 'utf8') !== now) {
+    rmSync(join(ROOT, '.astro', 'data-store.json'), { force: true });
+    mkdirSync(join(ROOT, '.astro'), { recursive: true });
+    writeFileSync(record, now);
+  }
 }
 
 ensureBlog();
