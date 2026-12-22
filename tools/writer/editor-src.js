@@ -5,6 +5,7 @@ import '@milkdown/crepe/theme/classic.css';
 import { editorViewCtx } from '@milkdown/kit/core';
 import { buildMenu, buildToolbar, caretPlugin } from './notes.js';
 import { buildMediaMenu, imageTitlePlugin, mediaPlugin } from './media.js';
+import { figureNumberPlugin, figureView, handCaptionPlugin } from './figures.js';
 import { attachResizer, currentWidths, extractWidths, injectWidths, restoreWidths, tableWidthsPlugin } from './table-widths.js';
 
 const JA = {
@@ -42,7 +43,6 @@ const JA = {
     inlineUploadPlaceholderText: 'または画像そのもの・画像の URL を貼り付け（Ctrl+V）',
     blockUploadButton: '画像を選ぶ',
     blockUploadPlaceholderText: 'または画像そのもの・画像の URL を貼り付け（Ctrl+V）',
-    blockCaptionPlaceholderText: '図の説明',
     blockConfirmButton: '確定',
   },
   [Crepe.Feature.Toolbar]: { buildToolbar },
@@ -77,7 +77,7 @@ window.createEditor = async function createEditor(root, markdown, opts) {
   if (opts.onChange) {
     crepe.on((l) => l.markdownUpdated((_ctx, md, prev) => { if (md !== prev) opts.onChange(); }));
   }
-  crepe.editor.use(imageTitlePlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(caretPlugin);
+  crepe.editor.use(imageTitlePlugin).use(handCaptionPlugin).use(figureView).use(figureNumberPlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(caretPlugin);
   await crepe.create();
   const view = () => crepe.editor.action((ctx) => ctx.get(editorViewCtx));
   restoreWidths(view(), widths);

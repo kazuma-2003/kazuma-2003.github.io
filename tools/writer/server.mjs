@@ -646,9 +646,18 @@ if (oldMeta || (await portOpen(PORT))) {
   for (let i = 0; i < 20 && (await portOpen(PORT)); i++) await sleep(500);
 }
 
-if (!existsSync(join(HERE, 'dist', 'editor.js'))) {
+// エディタの元のファイルが束ねたものより新しければ（GitHub から新しい変更を取り込んだ後など）、作り直す
+const BUNDLE = join(HERE, 'dist', 'editor.js');
+const editorSources = [...readdirSync(HERE).filter((f) => f.endsWith('.js')).map((f) => join(HERE, f)), join(ROOT, 'src', 'figure-caption.mjs')];
+const hasBundle = existsSync(BUNDLE);
+if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDLE).mtimeMs)) {
   console.log('  エディタを準備しています…');
-  await promisify(execFile)('npm', ['run', 'build:editor'], { cwd: ROOT, shell: true });
+  try {
+    await promisify(execFile)('npm', ['run', 'build:editor'], { cwd: ROOT, shell: true });
+  } catch (e) {
+    if (!hasBundle) throw e;
+    console.warn(`  エディタを新しくできなかったので、前のもので起動します：${e.message}`);
+  }
 }
 
 ensureBlog();

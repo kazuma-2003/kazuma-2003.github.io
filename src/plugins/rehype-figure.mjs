@@ -1,27 +1,57 @@
-// 段落に画像が1枚だけあるとき、<figure> にして画像のタイトル（管理画面の「図の説明」）をキャプションにする。
+// 段落に画像が1枚だけあるとき、<figure> にして画像のタイトル（管理画面で画像の下に書くもの）をキャプションにする。
+// タイトルのある画像には、記事の上から順に「図１」「図２」と番号を付ける（決まりは src/figure-caption.mjs）。
 // 管理画面のエディタは画像の縦横比を alt に数値で入れるので、その場合は alt もキャプションで置き換える。
+import { cleanCaption, figureLabel, handCaption } from '../figure-caption.mjs';
+
 export default function rehypeFigure() {
-  return (tree) => walk(tree);
+  return (tree) => walk(tree, { count: 0 });
 }
 
-function walk(node) {
+const isP = (n) => n?.type === 'element' && n.tagName === 'p';
+const isBlank = (n) => n.type === 'text' && !n.value.trim();
+
+function onlyImage(p) {
+  if (!isP(p)) return null;
+  const content = p.children.filter((c) => !isBlank(c));
+  return content.length === 1 && content[0].type === 'element' && content[0].tagName === 'img' ? content[0] : null;
+}
+
+function walk(node, state) {
   if (!node.children) return;
-  node.children = node.children.map((child) => {
-    if (child.type === 'element' && child.tagName === 'p') {
-      const content = child.children.filter((c) => !(c.type === 'text' && !c.value.trim()));
-      if (content.length === 1 && content[0].type === 'element' && content[0].tagName === 'img') {
-        const img = content[0];
-        const caption = img.properties.title ?? '';
-        delete img.properties.title;
-        const alt = String(img.properties.alt ?? '');
-        if (!alt || /^\d+(\.\d+)?$/.test(alt)) img.properties.alt = caption;
-        img.properties.loading = 'lazy';
-        const children = [img];
-        if (caption) children.push({ type: 'element', tagName: 'figcaption', properties: {}, children: [{ type: 'text', value: caption }] });
-        return { type: 'element', tagName: 'figure', properties: {}, children };
+  const out = [];
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i];
+    const img = onlyImage(child);
+    if (!img) {
+      walk(child, state);
+      out.push(child);
+      continue;
+    }
+    let caption = cleanCaption(img.properties.title);
+    delete img.properties.title;
+    if (!caption) {
+      // 画像の下の段落に手で「図１　…」と書いてある記事は、その段落をタイトルとして扱う
+      let j = i + 1;
+      while (j < node.children.length && isBlank(node.children[j])) j++;
+      const next = node.children[j];
+      if (isP(next) && next.children.every((c) => c.type === 'text')) {
+        caption = handCaption(next.children.map((c) => c.value).join(''));
+        if (caption) i = j;
       }
     }
-    walk(child);
-    return child;
-  });
+    const alt = String(img.properties.alt ?? '');
+    if (!alt || /^\d+(\.\d+)?$/.test(alt)) img.properties.alt = caption;
+    img.properties.loading = 'lazy';
+    const children = [img];
+    if (caption) {
+      children.push({
+        type: 'element', tagName: 'figcaption', properties: {}, children: [
+          { type: 'element', tagName: 'span', properties: { className: ['fig-no'] }, children: [{ type: 'text', value: figureLabel(++state.count) }] },
+          { type: 'text', value: `　${caption}` },
+        ],
+      });
+    }
+    out.push({ type: 'element', tagName: 'figure', properties: {}, children });
+  }
+  node.children = out;
 }
