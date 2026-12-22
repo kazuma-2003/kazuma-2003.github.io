@@ -5,7 +5,7 @@
 
 interface Indicator { key: string; label: string; unit: 'usd' | 'usdpc' | 'pct'; note: string; digits?: number; data: Record<string, (number | null)[]> }
 interface Dataset { source: string; sourceUrl: string; frequency: 'year' | 'month'; fetched: string; periods: string[]; countries: { code: string; name: string }[]; indicators: Indicator[] }
-interface Options { defaults: string[]; country: string; countryView: boolean; log: boolean; csvName: string }
+interface Options { defaults: string[]; country: string; countryView: boolean; startView: 'compare' | 'country'; percentOf: string; log: boolean; csvName: string }
 
 const PALETTE = 8; // 同時に選べる国の数（色の数）
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -27,7 +27,7 @@ function init(root: HTMLElement) {
   };
   opt.defaults.filter((c) => names.has(c)).forEach(pick);
 
-  const state = { view: 'compare' as 'compare' | 'country', ind: data.indicators[0].key, country: opt.country, range: monthly ? 120 : 0, log: false };
+  const state = { view: (opt.countryView ? opt.startView : 'compare') as 'compare' | 'country', ind: data.indicators[0].key, country: opt.country, range: monthly ? 120 : 0, log: false };
   const ind = () => data.indicators.find((i) => i.key === state.ind)!;
 
   // ---- 操作部品 ----
@@ -297,7 +297,7 @@ function init(root: HTMLElement) {
     const unitNote = (x: Indicator['unit']) => (x === 'pct' ? '単位：%' : x === 'usd' ? '単位：米ドル（兆＝1兆ドル、億＝1億ドル）' : '単位：米ドル');
     caption.textContent = u
       ? `${u.label}（${u.note}）　${unitNote(u.unit)}`
-      : `${names.get(state.country)}　${data.indicators.map((i) => i.label).join('・')}　単位：%`;
+      : `${names.get(state.country)}　${data.indicators.map((i) => i.label).join('・')}　単位：%${opt.percentOf ? `（${opt.percentOf}）` : ''}`;
   }
 
   function render() {
@@ -308,13 +308,17 @@ function init(root: HTMLElement) {
   }
 
   root.querySelector('.ind-csv')!.addEventListener('click', () => {
-    const rows = [['時点', ...data.countries.map((c) => c.name)].join(',')];
-    const i = ind();
-    data.periods.forEach((p, k) => rows.push([p, ...data.countries.map((c) => i.data[c.code][k] ?? '')].join(',')));
+    // 「1か国で見る」ではその国の全指標を、「国を比べる」では選んだ指標の全部の国を書き出す
+    const one = state.view === 'country';
+    const cols = one
+      ? data.indicators.map((i) => ({ name: i.label, values: i.data[state.country] }))
+      : data.countries.map((c) => ({ name: c.name, values: ind().data[c.code] }));
+    const rows = [['時点', ...cols.map((c) => c.name)].join(',')];
+    data.periods.forEach((p, k) => rows.push([p, ...cols.map((c) => c.values[k] ?? '')].join(',')));
     const blob = new Blob(['\ufeff' + rows.join('\r\n')], { type: 'text/csv' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${opt.csvName}-${i.key}.csv`;
+    a.download = `${opt.csvName}-${one ? state.country : state.ind}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   });

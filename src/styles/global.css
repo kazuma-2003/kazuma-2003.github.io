@@ -441,6 +441,8 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 .data-card:hover h2 { color: var(--accent); }
 .data-note { grid-column: 1 / -1; font-size: 13px; color: var(--muted); margin-top: 20px; }
 .data-page { padding-top: 32px; padding-bottom: 64px; }
+.data-sub { margin-top: 56px; }
+.data-sub h2 { font-family: var(--display); font-weight: 500; font-size: 28px; letter-spacing: 0.05em; margin: 0 0 12px; }
 .data-lead { max-width: 760px; color: var(--ink-2); font-size: 15px; margin: 0 0 28px; }
 
 .ind .filters { margin-bottom: 12px; }

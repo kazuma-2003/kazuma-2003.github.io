@@ -5,15 +5,17 @@ interface Props {
   defaults: string[]; // 最初に選んでおく国
   country?: string; // 「1か国で見る」の最初の国
   countryView?: boolean; // 「1か国で見る」を出すか（単位がそろう指標だけ）
+  startView?: 'compare' | 'country'; // 最初の見方（country は countryView のときだけ）
+  percentOf?: string; // % が何に対する割合か（「1か国で見る」の単位に添える）
   log?: boolean; // 対数目盛を使えるようにするか
   csvName: string;
 }
-const { data, defaults, country = defaults[0], countryView = false, log = false, csvName } = Astro.props;
+const { data, defaults, country = defaults[0], countryView = false, startView = 'compare', percentOf = '', log = false, csvName } = Astro.props;
 const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
 ---
 <section class="ind" data-ind>
   <script type="application/json" class="ind-data" set:html={json(data)} />
-  <script type="application/json" class="ind-opts" set:html={json({ defaults, country, countryView, log, csvName })} />
+  <script type="application/json" class="ind-opts" set:html={json({ defaults, country, countryView, startView, percentOf, log, csvName })} />
   <div class="ind-views filters" hidden></div>
   <div class="ind-tabs filters" role="group" aria-label="指標"></div>
   <div class="ind-bar">

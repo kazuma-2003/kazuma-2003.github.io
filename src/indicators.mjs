@@ -1,5 +1,5 @@
 // 「経済指標」のページ（/data/…）に載せる各国の時系列を、公的機関の公開 API から取る。
-//   GDP と GNI（年次）……………… 世界銀行 World Development Indicators
+//   GDP、GNI、海外からの所得（年次）…… 世界銀行 World Development Indicators
 //   インフレ率と政策金利（月次）…… 国際決済銀行（BIS）の統計
 // サイトのビルドと、毎日の更新確認（scripts/gdp-changed.mjs）で共通に使う。
 // どちらの API にも繋がらないときは、公開中のサイトが持っている値（/data/*.json）を使う。
@@ -22,6 +22,8 @@ const WB_INDICATORS = [
   { key: 'gni', id: 'NY.GNP.MKTP.CD', label: '名目GNI', unit: 'usd', note: '米ドル換算。GDP＋海外からの所得の純受取' },
   { key: 'gnipc', id: 'NY.GNP.PCAP.CD', label: '1人当たりGNI', unit: 'usdpc', note: 'アトラス方式（世界銀行の所得分類に使う値）' },
 ];
+// GDP と GNI の差（海外との所得のやりとり）。国際収支統計の米ドルの値を、その年の名目GDP で割って載せる
+const WB_INCOME = { receipts: 'BX.GSR.FCTY.CD', payments: 'BM.GSR.FCTY.CD' };
 const WB_FROM = 1990;
 
 async function wbIndicator(id) {
@@ -35,7 +37,10 @@ async function wbIndicator(id) {
 }
 
 export async function fetchGdpGni() {
-  const raw = await Promise.all(WB_INDICATORS.map((i) => wbIndicator(i.id)));
+  const [raw, [receiptRows, paymentRows]] = await Promise.all([
+    Promise.all(WB_INDICATORS.map((i) => wbIndicator(i.id))),
+    Promise.all([wbIndicator(WB_INCOME.receipts), wbIndicator(WB_INCOME.payments)]),
+  ]);
   // 値がひとつでもある年までを軸にする（最新年は未発表の国が多いので、空の年は落とす）
   let last = WB_FROM;
   for (const rows of raw) for (const r of rows) if (r.value != null) last = Math.max(last, Number(r.date));
@@ -50,6 +55,7 @@ export async function fetchGdpGni() {
     }
     return { key: ind.key, label: ind.label, unit: ind.unit, note: ind.note, digits: 1, data };
   });
+  indicators.push(...incomeIndicators(raw[0], receiptRows, paymentRows, periods));
   return {
     source: '世界銀行 World Development Indicators',
     sourceUrl: 'https://databank.worldbank.org/source/world-development-indicators',
@@ -59,6 +65,24 @@ export async function fetchGdpGni() {
     countries: WB_COUNTRIES.map(([code, name]) => ({ code, name })),
     indicators,
   };
+}
+
+// 海外との所得の受取・支払・収支（受取 − 支払）を GDP 比（%）にする。どれかの値がない年は空にする
+function incomeIndicators(gdpRows, receiptRows, paymentRows, periods) {
+  const valueOf = (rows) => {
+    const m = new Map(rows.map((r) => [`${r.countryiso3code}:${r.date}`, r.value]));
+    return (c, p) => m.get(`${c}:${p}`) ?? null;
+  };
+  const [gdp, receipts, payments] = [gdpRows, receiptRows, paymentRows].map(valueOf);
+  const ratio = (amount) => Object.fromEntries(WB_COUNTRIES.map(([c]) => [c, periods.map((p) => {
+    const [g, r, q] = [gdp(c, p), receipts(c, p), payments(c, p)];
+    return g == null || r == null || q == null ? null : round((amount(r, q) / g) * 100, 3);
+  })]));
+  return [
+    { key: 'receipts', label: '受取', unit: 'pct', digits: 1, note: '海外から受け取った所得、GDP比', data: ratio((r) => r) },
+    { key: 'payments', label: '支払', unit: 'pct', digits: 1, note: '海外へ支払った所得、GDP比', data: ratio((_, q) => q) },
+    { key: 'balance', label: '収支', unit: 'pct', digits: 1, note: '受取 − 支払、GDP比', data: ratio((r, q) => r - q) },
+  ];
 }
 
 // ---------------- インフレ率と政策金利（BIS・月次） ----------------
@@ -122,12 +146,24 @@ export async function fetchRates() {
 // ---------------- 共通 ----------------
 
 export const DATASETS = {
-  'gdp-gni': { fetch: fetchGdpGni, title: 'GDP と GNI' },
+  'gdp-gni': { fetch: fetchGdpGni, title: 'GDP・GNI・海外からの所得' },
   rates: { fetch: fetchRates, title: 'インフレ率と政策金利' },
 };
 
 // 表示に関わる値だけを比べるための文字列（取得日は除く）
 export const datasetKey = (d) => JSON.stringify([d.periods, d.indicators.map((i) => [i.key, i.data])]);
+
+// ページに載せる指標だけを取り出す（omit は除く国）。指標がそろわなければ null
+export function pickIndicators(d, keys, omit = []) {
+  const indicators = keys.map((k) => d?.indicators.find((i) => i.key === k));
+  if (indicators.includes(undefined)) return null;
+  const without = (data) => Object.fromEntries(Object.entries(data).filter(([c]) => !omit.includes(c)));
+  return {
+    ...d,
+    countries: d.countries.filter((c) => !omit.includes(c.code)),
+    indicators: indicators.map((i) => ({ ...i, data: without(i.data) })),
+  };
+}
 
 // 公開中のサイトが持っている値（API に繋がらないときの予備）
 export async function fetchLive(name) {

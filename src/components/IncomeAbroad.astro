@@ -1,0 +1,21 @@
+---
+// GDP と GNI の差（海外との所得の受取・支払・収支）。GDP のページと GNI のページの両方に置く。
+import IndicatorChart from './IndicatorChart.astro';
+import { pickIndicators } from '../indicators.mjs';
+interface Props {
+  data: any; // getDataset('gdp-gni') の戻り値
+}
+// 世界全体では受取と支払が本来等しく、差は統計上のずれなので、国だけを載せる
+const data = pickIndicators(Astro.props.data, ['receipts', 'payments', 'balance'], ['WLD']);
+---
+<section class="data-sub">
+  <h2>GDP と GNI の差</h2>
+  <p class="data-lead">
+    GDP と GNI の差にあたるのは、海外との所得のやりとりです。受取は海外から受け取った利子・配当・賃金など、支払は海外へ支払ったもの、収支は受取から支払を引いた純受取で、いずれも GDP に対する割合です。
+    収支がプラスの国では、GNI が GDP をおおむねその分だけ上回ります。
+    ここでは国際収支統計の値を使っているため、GNI から GDP を引いた値とは一致しない国や年があります。
+  </p>
+  {data
+    ? <IndicatorChart data={data} defaults={['JPN', 'USA', 'DEU', 'GBR', 'CHN']} country="JPN" countryView startView="country" percentOf="GDP比" csvName="income-abroad" />
+    : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
+</section>
