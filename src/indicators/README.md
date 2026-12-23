@@ -28,7 +28,7 @@
 
 サイトは、提供元ではなく `data.csv` の値から作ります。提供元につながらない日も、保存した値で作れます。
 
-毎日 6:00 と 18:00 に、GitHub Actions が `scripts/update-data.mjs` で最新値を取ります。値が変わったページの
+毎日 5:17 と 17:17 に（GitHub の都合で遅れることがあります）、GitHub Actions が `scripts/update-data.mjs` で最新値を取ります。値が変わったページの
 `data.csv` だけを、1ページ1コミットで自動で保存し、サイトを作り直します。流れる帯の GDP（`src/data/gdp.json`）も同じです。
 いつどの値が改定されたかは、`data.csv` の `updated` の列（その値を保存した日）と Git の履歴でわかります。
 

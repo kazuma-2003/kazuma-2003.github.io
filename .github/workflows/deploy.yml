@@ -5,11 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  # 毎日 6:00 と 18:00（日本時間）に、流れる帯の GDP と経済指標の最新値を各機関から取り、
+  # 毎日 5:17 と 17:17（日本時間。GitHub が混む毎時0分を避けている）に、流れる帯の GDP と経済指標の最新値を各機関から取り、
   # 値が変わっていたときだけ、データのファイルを保存（コミット）してサイトを作り直す（下の update）
   schedule:
-    - cron: '0 21 * * *'
-    - cron: '0 9 * * *'
+    - cron: '17 20 * * *'
+    - cron: '17 8 * * *'
 
 permissions:
   contents: read
