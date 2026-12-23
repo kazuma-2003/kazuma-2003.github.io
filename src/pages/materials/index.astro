@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { AUTHOR } from '../../consts';
 // カードの中身は、各ページのフォルダ（src/materials/○○/data.mjs）にある
 const pages = Object.values(import.meta.glob<any>('../../materials/*/data.mjs', { eager: true }));
 const cards = pages.sort((a, b) => a.card.order - b.card.order);
@@ -14,7 +15,7 @@ const cards = pages.sort((a, b) => a.card.order - b.card.order);
         <div class="label">{p.card.label}</div>
         <h2>{p.title}</h2>
         <p>{p.card.text}</p>
-        {p.asOf && <p class="as-of">{p.asOf}</p>}
+        {p.asOf && <p class="as-of">{p.asOf}{p.license && <span class="lic">© {AUTHOR} ／ {p.license.label}</span>}</p>}
         <span class="go">見る →</span>
       </a>
     ))}

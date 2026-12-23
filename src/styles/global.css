@@ -460,6 +460,12 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 .chart-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
 .chart-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .as-of { font-family: var(--serif); font-weight: 600; }
+.as-of .lic { margin-left: 1.2em; font-family: var(--sans); font-weight: 400; font-size: 13px; color: var(--muted); }
+.license { padding-bottom: 56px; font-size: 14px; color: var(--ink-2); }
+.license h2 { font-family: var(--display); font-weight: 500; font-size: 20px; margin: 0 0 8px; color: var(--ink); }
+.license p { margin: 0 0 8px; }
+.license ul { margin: 0; padding-left: 1.4em; }
+.license a { color: var(--accent); }
 .page-hero .as-of { margin: 14px 0 0; font-size: 17px; }
 .chart-bar p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .chart-frame iframe { display: block; width: 100%; height: min(85vh, 1000px); border: 1px solid var(--line); background: #fff; }
