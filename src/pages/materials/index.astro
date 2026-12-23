@@ -14,6 +14,7 @@ const cards = pages.sort((a, b) => a.card.order - b.card.order);
         <div class="label">{p.card.label}</div>
         <h2>{p.title}</h2>
         <p>{p.card.text}</p>
+        {p.asOf && <p class="as-of">{p.asOf}</p>}
         <span class="go">見る →</span>
       </a>
     ))}

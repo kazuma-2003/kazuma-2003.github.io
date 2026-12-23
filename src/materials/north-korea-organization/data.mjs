@@ -1,4 +1,5 @@
 export const name = 'north-korea-organization'; // フォルダ名と同じ。ページは /materials/north-korea-organization/
+export const asOf = '2026年12月23日時点'; // 図の内容の時点。図を差し替えたら、chart.html の中の同じ文と一緒に直す
 export const title = '北朝鮮の党・行政・軍の組織図';
 // 「資料」の一覧に出すカード（order の小さい順に並ぶ）
 export const card = {

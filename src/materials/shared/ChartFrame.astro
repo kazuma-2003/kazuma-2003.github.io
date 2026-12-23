@@ -1,13 +1,16 @@
 ---
 // 大きな図（同じフォルダの chart.html）を、拡大と移動ができる枠に入れて出す
-interface Props { name: string; title: string }
-const { name, title } = Astro.props;
+interface Props { name: string; title: string; pdf?: boolean }
+const { name, title, pdf = false } = Astro.props;
 const src = `/materials/${name}/chart.html`;
 ---
 <section class="chart-frame">
   <div class="chart-bar">
-    <p>右下の「＋」「−」で拡大と縮小、ドラッグ（スマホは指でなぞる）で移動、「全体」で最初の表示に戻ります。</p>
-    <a class="btn small" href={src} target="_blank" rel="noopener">図だけを大きく開く</a>
+    <p>右下の「＋」「−」で拡大と縮小、ドラッグ（スマホは指でなぞる）で移動、「全体」で図の全体が見えます。</p>
+    <div class="chart-links">
+      <a class="btn small" href={src} target="_blank" rel="noopener">図だけを大きく開く</a>
+      {pdf && <a class="btn ghost small" href={`/materials/${name}/chart.pdf`} target="_blank" rel="noopener">PDF を開く</a>}
+    </div>
   </div>
   <iframe src={src} title={title}></iframe>
 </section>

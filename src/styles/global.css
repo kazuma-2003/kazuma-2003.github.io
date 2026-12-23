@@ -458,6 +458,9 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 /* 資料の大きな図。画面の幅いっぱいに出す */
 .chart-frame { padding: 24px 24px 56px; }
 .chart-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px; margin-bottom: 12px; }
+.chart-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.as-of { font-family: var(--serif); font-weight: 600; }
+.page-hero .as-of { margin: 14px 0 0; font-size: 17px; }
 .chart-bar p { margin: 0; font-size: 14px; color: var(--ink-2); }
 .chart-frame iframe { display: block; width: 100%; height: min(75vh, 800px); border: 1px solid var(--line); background: #fff; }
 .data-page { padding-top: 32px; padding-bottom: 64px; }

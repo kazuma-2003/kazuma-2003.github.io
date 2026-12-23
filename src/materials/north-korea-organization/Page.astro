@@ -1,11 +1,11 @@
 ---
 import Base from '../../layouts/Base.astro';
 import ChartFrame from '../shared/ChartFrame.astro';
-import { name, title, card } from './data.mjs';
+import { name, title, asOf, card } from './data.mjs';
 ---
 <Base title={title} description={card.text}>
   <section class="page-hero">
-    <div class="wrap"><div class="label"><a href="/materials/">資料</a> ── ORGANIZATION CHART</div><h1>{title}</h1></div>
+    <div class="wrap"><div class="label"><a href="/materials/">資料</a> ── ORGANIZATION CHART</div><h1>{title}</h1><p class="as-of">{asOf}</p></div>
   </section>
-  <ChartFrame name={name} title={title} />
+  <ChartFrame name={name} title={title} pdf />
 </Base>
