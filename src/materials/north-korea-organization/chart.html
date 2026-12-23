@@ -11,5 +11,5 @@ const fit=()=>set(Math.min(v.clientWidth/W,v.clientHeight/H));document.getElemen
 v.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();set(s*Math.exp(-e.deltaY*.004),e.clientX,e.clientY)}},{passive:false});
 let d=null;v.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'&&e.button==0&&!e.target.closest('a')&&!e.shiftKey)d=[e.clientX,e.clientY,v.scrollLeft,v.scrollTop]});
 addEventListener('pointermove',e=>{if(d){v.classList.add('g');v.scrollLeft=d[2]-e.clientX+d[0];v.scrollTop=d[3]-e.clientY+d[1]}});addEventListener('pointerup',()=>{d=null;v.classList.remove('g')});
-// 最初の表示：党、行政、議会の3つの系統の概略図が収まる位置
-const S={x:7440,y:1444,w:1248,h:892},m=16;s=Math.min(1.5,(v.clientWidth-m*2)/S.w,(v.clientHeight-m*2)/S.h);set(s);v.scrollLeft=(S.x+S.w/2)*s-v.clientWidth/2;v.scrollTop=(S.y+S.h/2)*s-v.clientHeight/2</script></body></html>
+// 最初の表示：中央の要約図（題名「北朝鮮では、各段階の党が行政を指導する」から、3つの系統の下の注記まで）が収まる位置
+const S={x:7440,y:690,w:1470,h:1745},m=16;s=Math.min(1.5,(v.clientWidth-m*2)/S.w,(v.clientHeight-m*2)/S.h);set(s);v.scrollLeft=(S.x+S.w/2)*s-v.clientWidth/2;v.scrollTop=(S.y+S.h/2)*s-v.clientHeight/2</script></body></html>

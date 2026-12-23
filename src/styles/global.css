@@ -462,7 +462,7 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 .as-of { font-family: var(--serif); font-weight: 600; }
 .page-hero .as-of { margin: 14px 0 0; font-size: 17px; }
 .chart-bar p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.chart-frame iframe { display: block; width: 100%; height: min(75vh, 800px); border: 1px solid var(--line); background: #fff; }
+.chart-frame iframe { display: block; width: 100%; height: min(85vh, 1000px); border: 1px solid var(--line); background: #fff; }
 .data-page { padding-top: 32px; padding-bottom: 64px; }
 .data-sub { margin-top: 56px; }
 .data-sub h2 { font-family: var(--display); font-weight: 500; font-size: 28px; letter-spacing: 0.05em; margin: 0 0 12px; }
