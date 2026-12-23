@@ -1,0 +1,9 @@
+---
+// 資料の各ページ（/materials/○○/）。中身は src/materials/○○/Page.astro にあり、フォルダを足せばページも増える。
+export function getStaticPaths() {
+  const pages = import.meta.glob<any>('../../materials/*/Page.astro', { eager: true });
+  return Object.entries(pages).map(([path, m]) => ({ params: { page: path.split('/').at(-2) }, props: { Page: m.default } }));
+}
+const { Page } = Astro.props;
+---
+<Page />

@@ -16,8 +16,11 @@ const description = Astro.props.description ? plainText(Astro.props.description)
 const fullTitle = title ? `${title} | ${SITE_TITLE}` : SITE_TITLE;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const path = Astro.url.pathname;
-// 経済指標の各ページ（/data/○○/）。左上に、一覧へ戻るボタンを出す
-const isIndicator = /^\/data\/[^/]+\/?$/.test(path);
+// 経済指標と資料の各ページ（/data/○○/、/materials/○○/）。左上に、一覧へ戻るボタンを出す
+const back = [
+  { href: '/data/', label: '経済指標一覧に戻る' },
+  { href: '/materials/', label: '資料一覧に戻る' },
+].find((b) => path.startsWith(b.href) && /^[^/]+\/?$/.test(path.slice(b.href.length)));
 
 const posts = await getPosts();
 const latest = posts[0];
@@ -26,6 +29,7 @@ const gdpYears = [...new Set(gdp.rows.map((r) => r.year))].join('・');
 const nav = [
   { href: '/', label: '記事', on: path === '/' || path.startsWith('/posts') },
   { href: '/data/', label: '経済指標', on: path.startsWith('/data') },
+  { href: '/materials/', label: '資料', on: path.startsWith('/materials') },
   { href: '/#cats', label: '分類', on: false },
   { href: '/tags/', label: 'タグ', on: path.startsWith('/tags') },
   { href: '/about/', label: 'The Economicusについて', on: path.startsWith('/about') },
@@ -121,7 +125,7 @@ const nav = [
 
     <slot name="hero" />
     <main>
-      {isIndicator && <div class="wrap data-back"><a class="btn ghost small" href="/data/"><span aria-hidden="true">←</span>経済指標一覧に戻る</a></div>}
+      {back && <div class="wrap data-back"><a class="btn ghost small" href={back.href}><span aria-hidden="true">←</span>{back.label}</a></div>}
       <slot />
     </main>
 
@@ -136,7 +140,7 @@ const nav = [
           </div>
           <div>
             <h4>READ</h4>
-            <ul><li><a href="/">記事一覧</a></li><li><a href="/data/">経済指標</a></li><li><a href="/#cats">分類</a></li><li><a href="/tags/">タグ</a></li></ul>
+            <ul><li><a href="/">記事一覧</a></li><li><a href="/data/">経済指標</a></li><li><a href="/materials/">資料</a></li><li><a href="/#cats">分類</a></li><li><a href="/tags/">タグ</a></li></ul>
           </div>
           <div>
             <h4>ABOUT</h4>

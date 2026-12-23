@@ -1,0 +1,21 @@
+---
+import Base from '../../layouts/Base.astro';
+// カードの中身は、各ページのフォルダ（src/materials/○○/data.mjs）にある
+const pages = Object.values(import.meta.glob<any>('../../materials/*/data.mjs', { eager: true }));
+const cards = pages.sort((a, b) => a.card.order - b.card.order);
+---
+<Base title="資料">
+  <section class="page-hero">
+    <div class="wrap"><div class="label">MATERIALS</div><h1>資料</h1></div>
+  </section>
+  <section class="wrap data-index">
+    {cards.map((p) => (
+      <a class="data-card" href={`/materials/${p.name}/`}>
+        <div class="label">{p.card.label}</div>
+        <h2>{p.title}</h2>
+        <p>{p.card.text}</p>
+        <span class="go">見る →</span>
+      </a>
+    ))}
+  </section>
+</Base>
