@@ -351,6 +351,9 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 }
 .prose table:not(.cw) { border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
 .prose th, .prose td { border-bottom: 1px solid var(--line); padding: 0.5em 0.9em; text-align: left; font-variant-numeric: tabular-nums; }
+/* 列ごとの揃え方（書く画面で決めたもの） */
+.prose :is(th, td)[align="right"] { text-align: right; }
+.prose :is(th, td)[align="center"] { text-align: center; }
 .prose tbody tr:last-child td { border-bottom: 0; }
 .prose td:first-child, .prose th:first-child { white-space: nowrap; }
 /* 管理画面で列幅を決めた表（rehype-table）：枠いっぱいに、決めた比率で */
