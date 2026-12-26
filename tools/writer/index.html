@@ -125,7 +125,7 @@
   /* 表の列幅：列の境目をドラッグで変更、ダブルクリックで自動に戻す（table-notes.js） */
   .paper.cw-edge, .paper.cw-edge *, .paper.cw-dragging, .paper.cw-dragging * { cursor: col-resize !important; }
   .paper.cw-dragging { user-select: none; }
-  /* 画像と表のタイトル（tools/writer/figures.js）。番号と記入欄を画像の下・表の上に中揃えで出す */
+  /* 画像と表のタイトル（tools/writer/figures.js）。番号と記入欄を画像と表の下に中揃えで出す */
   .paper .milkdown .milkdown-image-block .operation, .paper .milkdown .milkdown-image-block > .caption-input { display: none; }
   .paper .milkdown .fig-title { display: flex; justify-content: center; align-items: flex-start; gap: 1em; margin: 8px 0 4px; font-family: var(--serif); font-size: 14px; line-height: 1.7; }
   .paper .milkdown .fig-title[hidden] { display: none; }
@@ -136,7 +136,7 @@
   .paper .milkdown .fig-title .fig-box::after, .paper .milkdown .fig-title textarea { grid-area: 1 / 1; min-width: 0; padding: 0 2px; border: 0; font: inherit; letter-spacing: inherit; text-align: center; }
   .paper .milkdown .fig-title textarea { width: 0; min-width: 100%; min-height: 0; height: 100%; border-radius: 0; resize: none; overflow: hidden; outline: none; background: transparent; color: inherit; overflow-wrap: anywhere; }
   .paper .milkdown .fig-title textarea:focus { box-shadow: 0 1px 0 currentColor; }
-  .paper .milkdown .milkdown-table-block > .fig-title { margin: 4px 0 6px; }
+  .paper .milkdown .milkdown-table-block > .fig-title { margin: 6px 0 4px; }
   /* 大きい画像の折りたたみ（tools/writer/figures.js）。閉じたときの見え方は公開ページ（src/styles/global.css の .fold）と同じ */
   .paper .milkdown .fig-fold { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 1em; margin: 2px 0 4px; font-family: var(--sans); font-size: 12.5px; line-height: 1.7; color: #6b675f; }
   .paper .milkdown .fig-fold label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }

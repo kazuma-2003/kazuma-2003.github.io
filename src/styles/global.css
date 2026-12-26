@@ -331,8 +331,7 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 }
 .prose figcaption { margin-top: 0.8em; text-align: center; font-family: var(--serif); font-size: 13px; color: var(--muted); line-height: 1.7; }
 .prose figcaption .fig-no { font-weight: 700; color: var(--ink); }
-/* タイトルのある表（rehype-table）：タイトルは表の上 */
-.prose .table-fig figcaption { margin: 0 0 0.7em; }
+/* タイトルのある表（rehype-table）：タイトルは表の下 */
 .prose .table-fig table { margin: 0; }
 /* 目次・図表の目次（rehype-toc） */
 .prose .toc { margin: 2.2em 0; padding: 1.1em 1.5em 1.2em; border-top: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); font-size: 0.9rem; line-height: 1.8; }

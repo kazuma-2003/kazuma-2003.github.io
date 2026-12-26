@@ -1,4 +1,4 @@
-// 画像と表のタイトル。画像の下・表の上にいつも中揃えの記入欄を出し、タイトルのあるものに上から順に「図１」「表１」と番号を付ける。
+// 画像と表のタイトル。画像と表の下にいつも中揃えの記入欄を出し、タイトルのあるものに上から順に「図１」「表１」と番号を付ける。
 // 番号は表示だけで、記事のファイルには書かない（足す・消す・並べ替えると、その場で振り直される）。
 // 画像のタイトルは Markdown の画像のタイトル（![](… "タイトル")）、表のタイトルは表の直前の注記（table-notes.js）として保存され、
 // ブログ側は src/plugins/ の rehype-figure.mjs と rehype-table.mjs が同じ番号を付ける。
@@ -64,19 +64,13 @@ export const imageFoldSchema = imageBlockSchema.extendSchema((prev) => (ctx) => 
   };
 });
 
-// 画像のタイトルを書き終えたら（Enter）、画像の次の行へ移る。次に段落が無ければ作る。
-function leaveImage(view, pos) {
+// タイトルを書き終えたら（Enter）、画像・表の次の行へ移る。次に段落が無ければ作る。
+function leaveTitle(view, pos) {
   const { tr, doc, schema } = view.state;
   const after = pos + doc.nodeAt(pos).nodeSize;
   if (doc.resolve(after).nodeAfter?.type.name !== 'paragraph') tr.insert(after, schema.nodes.paragraph.create());
   tr.setSelection(TextSelection.create(tr.doc, after + 1));
   view.dispatch(tr.scrollIntoView());
-  view.focus();
-}
-
-// 表のタイトルを書き終えたら、表の最初のセルへ移る
-function leaveTable(view, pos) {
-  view.dispatch(view.state.tr.setSelection(TextSelection.near(view.state.doc.resolve(pos + 1))));
   view.focus();
 }
 
@@ -192,7 +186,7 @@ function foldControls({ dom, view, getPos }) {
 // Crepe の画像の枠に記入欄を足す（元からある隠れた記入欄と吹き出しのボタンは index.html の CSS で消す）
 export const figureView = $view(imageFoldSchema.node, () => (node, view, getPos, decorations) => {
   const base = imageBlockView.view(node, view, getPos);
-  const { row, show } = titleRow({ kind: '図', attr: 'caption', placeholder: '画像のタイトルを書く（番号は自動で付きます）', leave: leaveImage, view, getPos });
+  const { row, show } = titleRow({ kind: '図', attr: 'caption', placeholder: '画像のタイトルを書く（番号は自動で付きます）', leave: leaveTitle, view, getPos });
   const fold = foldControls({ dom: base.dom, view, getPos });
   const sync = (n, decos) => { row.hidden = !n.attrs.src; show(n, decos); fold.show(n); };
   base.dom.append(fold.blur, fold.btn, row, fold.row);
@@ -210,11 +204,11 @@ export const figureView = $view(imageFoldSchema.node, () => (node, view, getPos,
   };
 });
 
-// 表の枠の上に記入欄を足す
+// 表の枠の下に記入欄を足す
 export const tableTitleView = $view(tableTitleSchema.node, () => (node, view, getPos, decorations) => {
   const base = tableBlockView.view(node, view, getPos);
-  const { row, show } = titleRow({ kind: '表', attr: 'title', placeholder: '表のタイトルを書く（番号は自動で付きます）', leave: leaveTable, view, getPos });
-  base.dom.prepend(row);
+  const { row, show } = titleRow({ kind: '表', attr: 'title', placeholder: '表のタイトルを書く（番号は自動で付きます）', leave: leaveTitle, view, getPos });
+  base.dom.append(row);
   show(node, decorations);
   let current = node;
   return {

@@ -1,6 +1,6 @@
 // 表の直前の注記を読む（管理画面のエディタが書く。tools/writer/table-notes.js）。注記そのものは取り除く。
 // ・<!-- 列幅 30 70 -->：その表の列幅（%）にする
-// ・<!-- 表題 国別の利潤率 -->：表の上に「表１　国別の利潤率」とタイトルを付ける。番号は記事の上から順（src/figure-caption.mjs）
+// ・<!-- 表題 国別の利潤率 -->：表の下に「表１　国別の利潤率」とタイトルを付ける。番号は記事の上から順（src/figure-caption.mjs）
 import { cleanCaption, figureLabel } from '../figure-caption.mjs';
 
 const NOTE = /^\s*<!--\s*(列幅|表題)\s+([\s\S]*?)\s*-->\s*$/;
@@ -29,11 +29,11 @@ function setWidths(table, text) {
 function withTitle(table, title, n) {
   return {
     type: 'element', tagName: 'figure', properties: { className: ['table-fig'], id: `table-${n}` }, children: [
+      table,
       { type: 'element', tagName: 'figcaption', properties: {}, children: [
         { type: 'element', tagName: 'span', properties: { className: ['fig-no'] }, children: [{ type: 'text', value: figureLabel(n, '表') }] },
         { type: 'text', value: `　${title}` },
       ] },
-      table,
     ],
   };
 }
