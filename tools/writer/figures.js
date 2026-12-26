@@ -8,7 +8,7 @@ import { tableSchema } from '@milkdown/kit/preset/gfm';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { $prose, $remark, $view } from '@milkdown/kit/utils';
-import { cleanCaption, figureLabel, handCaption } from '../../src/figure-caption.mjs';
+import { addFold, cleanCaption, figureLabel, FOLD_MIN, handCaption, isFolded, stripFold } from '../../src/figure-caption.mjs';
 
 // 文書の中の、タイトルのある図と表を順に（図表の目次にも使う）
 export function figuresOf(doc) {
@@ -36,6 +36,33 @@ export const figureNumberPlugin = $prose(() => new Plugin({
 
 // 表にタイトルを持たせる
 export const tableTitleSchema = tableSchema.extendSchema((prev) => (ctx) => ({ ...prev(ctx), attrs: { title: { default: '', validate: 'string' } } }));
+
+// 画像に「折りたたむ」の設定を持たせる（Markdown では代替テキストの最後の「折りたたみ」）
+export const imageFoldSchema = imageBlockSchema.extendSchema((prev) => (ctx) => {
+  const base = prev(ctx);
+  return {
+    ...base,
+    attrs: { ...base.attrs, fold: { default: false, validate: 'boolean' } },
+    parseDOM: base.parseDOM.map((rule) => ({ ...rule, getAttrs: (dom) => ({ ...rule.getAttrs(dom), fold: dom.getAttribute('fold') === 'true' }) })),
+    parseMarkdown: {
+      ...base.parseMarkdown,
+      runner: (state, node, type) => {
+        const ratio = Number(stripFold(node.alt)) || 1;
+        state.addNode(type, { src: node.url, caption: node.title ?? '', ratio, fold: isFolded(node.alt) });
+      },
+    },
+    toMarkdown: {
+      ...base.toMarkdown,
+      runner: (state, node) => {
+        const { src, caption, ratio, fold } = node.attrs;
+        const alt = Number(ratio).toFixed(2);
+        state.openNode('paragraph');
+        state.addNode('image', undefined, undefined, { title: caption, url: src, alt: fold ? addFold(alt) : alt });
+        state.closeNode();
+      },
+    },
+  };
+});
 
 // 画像のタイトルを書き終えたら（Enter）、画像の次の行へ移る。次に段落が無ければ作る。
 function leaveImage(view, pos) {
@@ -102,12 +129,73 @@ function titleRow({ kind, attr, placeholder, leave, view, getPos }) {
   return { row, show };
 }
 
+// 「折りたたむ」の設定欄と、公開ページと同じ見え方・同じボタン
+function foldControls({ dom, view, getPos }) {
+  const row = document.createElement('div');
+  row.className = 'fig-fold';
+  row.contentEditable = 'false';
+  const label = document.createElement('label');
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  label.append(check, '折りたたむ（スポイラー）');
+  const hint = document.createElement('span');
+  hint.textContent = 'この画像は低いので、公開ページでは折りたたまずに表示します';
+  row.append(label, hint);
+  const blur = document.createElement('div');
+  blur.className = 'fold-blur';
+  blur.append(...[1, 2, 3, 4].map(() => document.createElement('span')));
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'fold-btn';
+  btn.contentEditable = 'false';
+
+  let fold = false;
+  let open = false;
+  let height = 0;
+  const paint = () => {
+    const short = height < FOLD_MIN;
+    check.checked = fold;
+    hint.hidden = !(fold && height && short);
+    btn.hidden = !fold || short;
+    btn.textContent = open ? '画像を閉じる' : '画像を開く';
+    dom.classList.toggle('fold-closed', fold && !short && !open);
+  };
+  check.addEventListener('change', () => {
+    open = false;
+    const pos = getPos();
+    if (pos != null) view.dispatch(view.state.tr.setNodeAttribute(pos, 'fold', check.checked));
+  });
+  btn.addEventListener('click', () => { open = !open; paint(); });
+
+  // 画像は読み込み・差し替え・大きさの変更で高さが変わる
+  let img = null;
+  const sizes = new ResizeObserver(() => { height = img?.offsetHeight ?? 0; paint(); });
+  const watch = () => {
+    const now = dom.querySelector('.image-wrapper img');
+    if (now === img) return;
+    sizes.disconnect();
+    img = now;
+    height = 0;
+    if (img) sizes.observe(img);
+  };
+  const swaps = new MutationObserver(() => { watch(); paint(); });
+  swaps.observe(dom, { childList: true });
+  watch();
+  return {
+    row, blur, btn,
+    show: (node) => { row.hidden = !node.attrs.src; fold = node.attrs.fold; paint(); },
+    owns: (target) => row.contains(target) || btn.contains(target),
+    destroy: () => { sizes.disconnect(); swaps.disconnect(); },
+  };
+}
+
 // Crepe の画像の枠に記入欄を足す（元からある隠れた記入欄と吹き出しのボタンは index.html の CSS で消す）
-export const figureView = $view(imageBlockSchema.node, () => (node, view, getPos, decorations) => {
+export const figureView = $view(imageFoldSchema.node, () => (node, view, getPos, decorations) => {
   const base = imageBlockView.view(node, view, getPos);
   const { row, show } = titleRow({ kind: '図', attr: 'caption', placeholder: '画像のタイトルを書く（番号は自動で付きます）', leave: leaveImage, view, getPos });
-  const sync = (n, decos) => { row.hidden = !n.attrs.src; show(n, decos); };
-  base.dom.append(row);
+  const fold = foldControls({ dom: base.dom, view, getPos });
+  const sync = (n, decos) => { row.hidden = !n.attrs.src; show(n, decos); fold.show(n); };
+  base.dom.append(fold.blur, fold.btn, row, fold.row);
   sync(node, decorations);
   return {
     ...base,
@@ -116,8 +204,9 @@ export const figureView = $view(imageBlockSchema.node, () => (node, view, getPos
       sync(n, decos);
       return true;
     },
-    stopEvent: (e) => row.contains(e.target) || base.stopEvent(e),
+    stopEvent: (e) => row.contains(e.target) || fold.owns(e.target) || base.stopEvent(e),
     ignoreMutation: () => true,
+    destroy: () => { fold.destroy(); base.destroy(); },
   };
 });
 

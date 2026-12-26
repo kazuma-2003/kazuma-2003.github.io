@@ -20,3 +20,13 @@ export function handCaption(text) {
   if (!HAND_NUMBER.図.test(s) || s.length > 100 || /[。\n]/.test(s)) return '';
   return cleanCaption(s);
 }
+
+// 大きい画像の折りたたみ（スポイラー）。画像の代替テキストの最後に「折りたたみ」と書いて保存する（例：![1.00 折りたたみ](…)）。
+const FOLD = /(?:^|\s+)折りたたみ\s*$/;
+export const isFolded = (alt) => FOLD.test(String(alt ?? ''));
+export const stripFold = (alt) => String(alt ?? '').replace(FOLD, '');
+export const addFold = (alt) => `${alt} 折りたたみ`.trim();
+
+// 開いたときの高さ（px）がこれより低い画像は、折りたたんでも隠れる部分がほとんど無いので、折りたたまずに出す
+// （閉じたときの高さ 420px は src/styles/global.css と tools/writer/index.html の --fold-h）
+export const FOLD_MIN = 500;

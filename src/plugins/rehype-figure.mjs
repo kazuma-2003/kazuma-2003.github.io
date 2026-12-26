@@ -1,7 +1,8 @@
 // 段落に画像が1枚だけあるとき、<figure> にして画像のタイトル（管理画面で画像の下に書くもの）をキャプションにする。
 // タイトルのある画像には、記事の上から順に「図１」「図２」と番号を付ける（決まりは src/figure-caption.mjs）。
+// 「折りたたみ」の印のある画像は、上の部分だけを見せて「画像を開く」ボタンで全体を出す形にする（動きは src/scripts/image-fold.ts）。
 // 管理画面のエディタは画像の縦横比を alt に数値で入れるので、その場合は alt もキャプションで置き換える。
-import { cleanCaption, figureLabel, handCaption } from '../figure-caption.mjs';
+import { cleanCaption, figureLabel, handCaption, isFolded, stripFold } from '../figure-caption.mjs';
 
 export default function rehypeFigure() {
   return (tree) => walk(tree, { count: 0 });
@@ -15,6 +16,14 @@ function onlyImage(p) {
   const content = p.children.filter((c) => !isBlank(c));
   return content.length === 1 && content[0].type === 'element' && content[0].tagName === 'img' ? content[0] : null;
 }
+
+const el = (tagName, properties, children = []) => ({ type: 'element', tagName, properties, children });
+
+// 下へいくほど強くぼかすため、ぼかしの層を重ねる
+const foldBox = (img) => el('div', { className: ['fold'] }, [
+  el('div', { className: ['fold-view'] }, [img, el('div', { className: ['fold-blur'], ariaHidden: 'true' }, [1, 2, 3, 4].map(() => el('span', {})))]),
+  el('button', { type: 'button', className: ['fold-btn'], ariaExpanded: 'false' }, [{ type: 'text', value: '画像を開く' }]),
+]);
 
 function walk(node, state) {
   if (!node.children) return;
@@ -39,10 +48,11 @@ function walk(node, state) {
         if (caption) i = j;
       }
     }
-    const alt = String(img.properties.alt ?? '');
+    const folded = isFolded(img.properties.alt);
+    const alt = img.properties.alt = stripFold(img.properties.alt);
     if (!alt || /^\d+(\.\d+)?$/.test(alt)) img.properties.alt = caption;
     img.properties.loading = 'lazy';
-    const children = [img];
+    const children = [folded ? foldBox(img) : img];
     const no = caption ? ++state.count : 0;
     if (caption) {
       children.push({

@@ -306,6 +306,29 @@ section.block { padding: 72px 0; border-bottom: 1px solid var(--line); }
 .prose .x-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--muted); }
 .prose .x-foot a { color: var(--accent); text-decoration: none; }
 .prose .x-foot a:hover { text-decoration: underline; }
+/* 大きい画像の折りたたみ（rehype-figure.mjs、src/scripts/image-fold.ts）。閉じている間は上の 420px だけを見せ、
+   途中から下へいくほど強くぼかす。JavaScript が使えないときと印刷では、ボタンを出さずに全体を見せる。 */
+.prose .fold { --fold-h: 420px; position: relative; }
+.prose .fold-blur, .prose .fold-btn { display: none; }
+@media screen and (scripting: enabled) {
+  .prose .fold:not(.open, .short) .fold-view { position: relative; max-height: var(--fold-h); overflow: hidden; }
+  .prose .fold:not(.open, .short) .fold-blur { display: block; position: absolute; inset: calc(var(--fold-h) - 220px) 0 auto; height: 220px; background: linear-gradient(transparent 35%, var(--paper)); }
+  .prose .fold-blur span { position: absolute; inset: 0; }
+  .prose .fold-blur span:nth-child(1) { -webkit-backdrop-filter: blur(1px); backdrop-filter: blur(1px); -webkit-mask: linear-gradient(transparent, #000 25%); mask: linear-gradient(transparent, #000 25%); }
+  .prose .fold-blur span:nth-child(2) { -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); -webkit-mask: linear-gradient(transparent 20%, #000 50%); mask: linear-gradient(transparent 20%, #000 50%); }
+  .prose .fold-blur span:nth-child(3) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask: linear-gradient(transparent 45%, #000 75%); mask: linear-gradient(transparent 45%, #000 75%); }
+  .prose .fold-blur span:nth-child(4) { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); -webkit-mask: linear-gradient(transparent 70%, #000); mask: linear-gradient(transparent 70%, #000); }
+  .prose .fold:not(.short) .fold-btn {
+    display: block; width: max-content; padding: 0.55em 1.6em; cursor: pointer;
+    border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 14px; line-height: 1.6; letter-spacing: 0.08em;
+  }
+  .prose .fold:not(.short) .fold-btn:hover { background: var(--ink); color: var(--paper); }
+  .prose .fold:not(.short) .fold-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .prose .fold:not(.open, .short) .fold-btn { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); }
+  /* 開いている間は、長い画像の途中でも閉じられるよう画面の下に付いてくる */
+  .prose .fold.open .fold-btn { position: sticky; bottom: 16px; margin: 14px auto 0; }
+}
 .prose figcaption { margin-top: 0.8em; text-align: center; font-family: var(--serif); font-size: 13px; color: var(--muted); line-height: 1.7; }
 .prose figcaption .fig-no { font-weight: 700; color: var(--ink); }
 /* タイトルのある表（rehype-table）：タイトルは表の上 */

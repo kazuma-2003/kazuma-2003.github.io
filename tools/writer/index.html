@@ -137,6 +137,23 @@
   .paper .milkdown .fig-title textarea { width: 0; min-width: 100%; min-height: 0; height: 100%; border-radius: 0; resize: none; overflow: hidden; outline: none; background: transparent; color: inherit; overflow-wrap: anywhere; }
   .paper .milkdown .fig-title textarea:focus { box-shadow: 0 1px 0 currentColor; }
   .paper .milkdown .milkdown-table-block > .fig-title { margin: 4px 0 6px; }
+  /* 大きい画像の折りたたみ（tools/writer/figures.js）。閉じたときの見え方は公開ページ（src/styles/global.css の .fold）と同じ */
+  .paper .milkdown .fig-fold { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 1em; margin: 2px 0 4px; font-family: var(--sans); font-size: 12.5px; line-height: 1.7; color: #6b675f; }
+  .paper .milkdown .fig-fold label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
+  .paper .milkdown .fig-fold input { margin: 0; }
+  .paper .milkdown .milkdown-image-block { --fold-h: 420px; }
+  .paper .milkdown .fold-blur { display: none; }
+  .paper .milkdown .fold-closed .image-wrapper { max-height: var(--fold-h); overflow: hidden; align-items: flex-start; }
+  .paper .milkdown .fold-closed .image-resize-handle { display: none; }
+  .paper .milkdown .fold-closed .fold-blur { display: block; position: relative; height: 220px; margin-top: -220px; pointer-events: none; background: linear-gradient(transparent 35%, var(--paper)); }
+  .paper .milkdown .fold-blur span { position: absolute; inset: 0; }
+  .paper .milkdown .fold-blur span:nth-child(1) { backdrop-filter: blur(1px); mask: linear-gradient(transparent, #000 25%); }
+  .paper .milkdown .fold-blur span:nth-child(2) { backdrop-filter: blur(3px); mask: linear-gradient(transparent 20%, #000 50%); }
+  .paper .milkdown .fold-blur span:nth-child(3) { backdrop-filter: blur(6px); mask: linear-gradient(transparent 45%, #000 75%); }
+  .paper .milkdown .fold-blur span:nth-child(4) { backdrop-filter: blur(12px); mask: linear-gradient(transparent 70%, #000); }
+  .paper .milkdown .fold-btn { display: block; position: relative; width: max-content; margin: 10px auto 0; padding: 5px 20px; border: 1px solid #22211f; background: var(--paper); color: #22211f; font-family: var(--serif); font-size: 13.5px; cursor: pointer; }
+  .paper .milkdown .fold-closed .fold-btn { margin: -54px auto 18px; }
+  .paper .milkdown .fold-btn:hover { background: #22211f; color: var(--paper); }
   /* 目次・図表の目次（tools/writer/toc.js） */
   .paper .milkdown .toc-box { margin: 1em 0; padding: 0.7em 1.2em; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; font-size: 15px; line-height: 1.8; user-select: none; }
   .paper .milkdown .toc-box.selected { background: rgba(120, 120, 120, .14); }

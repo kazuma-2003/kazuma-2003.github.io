@@ -53,3 +53,7 @@ const cls = CATEGORY_INFO[d.category as Category]?.cls ?? 'misc';
     {newer ? <a class="next" href={`/posts/${newer.id}/`}><small>次の記事 →</small><span>{newer.data.title}</span></a> : <span />}
   </nav>
 </Base>
+
+<script>
+  import '../../scripts/image-fold';
+</script>
