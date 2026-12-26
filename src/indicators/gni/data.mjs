@@ -9,6 +9,15 @@ export const card = {
   label: 'ANNUAL ── 世界銀行',
   text: '名目GNI・実質GNIとそれぞれの成長率。主要16か国と世界、1990年から。',
 };
+// ほかのページや記事に出す Feature カードの折れ線（at(指標, 国) で値の列を取る）
+export const feature = {
+  text: '米国、中国、日本の名目GNIの推移',
+  lines: (at) => [
+    { label: '米国', color: 'var(--s1)', values: at('gni', 'USA') },
+    { label: '中国', color: 'var(--s2)', values: at('gni', 'CHN') },
+    { label: '日本', color: 'var(--s3)', values: at('gni', 'JPN') },
+  ],
+};
 
 // key は画面と CSV で使う名前、id は世界銀行の系列、unit は表示の仕方（src/scripts/indicator-chart.ts）
 const INDICATORS = [

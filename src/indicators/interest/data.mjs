@@ -12,6 +12,15 @@ export const card = {
   label: 'MONTHLY ── 日本銀行・国際決済銀行ほか',
   text: '預金金利、政策金利（日本は無担保コールレート）、銀行が貸出の目安にする短期金利と長期金利。主要13の国・地域、2000年から。',
 };
+// ほかのページや記事に出す Feature カードの折れ線（at(指標, 国) で値の列を取る）
+export const feature = {
+  text: '米国、ユーロ圏、日本の政策金利の推移',
+  lines: (at) => [
+    { label: '米国', color: 'var(--s1)', values: at('policy', 'US') },
+    { label: 'ユーロ圏', color: 'var(--s7)', values: at('policy', 'XM') },
+    { label: '日本', color: 'var(--s3)', values: at('policy', 'JP') },
+  ],
+};
 
 // 値の説明。値そのものは data.csv にある
 export const about = {

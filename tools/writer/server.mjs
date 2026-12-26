@@ -19,6 +19,7 @@ import { join, dirname, extname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomUUID } from 'node:crypto';
 import { convertDocx, MEDIA } from './convert.mjs';
+import { listFeatures } from '../../src/feature-card.mjs';
 import { plainText } from '../../src/plain-text.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -347,6 +348,11 @@ const api = {
     return { posts: await listPosts() };
   },
 
+  // 記事に入れられる Feature カードの一覧（中身は公開ページと同じ HTML）
+  async 'GET /api/features'() {
+    return { features: await listFeatures() };
+  },
+
   async 'GET /api/post'(req, url) {
     const slug = url.searchParams.get('slug');
     const loc = SLUG.test(slug ?? '') && locate(slug);
@@ -520,7 +526,7 @@ const api = {
 };
 
 function firstSentence(body) {
-  const para = body.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^(#|!\[|\$\$|>|\||-|\*|\d+\.|<|[［[](?:目次|図表の目次)[］\]]$)/.test(s)) ?? '';
+  const para = body.split(/\n\s*\n/).map((s) => s.trim()).find((s) => s && !/^(#|!\[|\$\$|>|\||-|\*|\d+\.|<|[［[](?:目次|図表の目次|Feature[：:].*)[］\]]$)/.test(s)) ?? '';
   // 脚注記号・リンク・強調を外し、数式は読める文字に（説明文では数式が組まれないため）
   const t = plainText(para.replace(/\[\^[^\]]+\]/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))
     .replace(/[*`]/g, '').replace(/^[\s　]+/, '');
@@ -569,6 +575,7 @@ const server = createServer(async (req, res) => {
     if (path === '/') return sendFile(res, join(HERE, 'index.html'));
     if (path.startsWith('/dist/')) return sendFile(res, join(HERE, path));
     if (path.startsWith('/media/')) return sendFile(res, join(STAGING, path.slice(7)));
+    if (/^\/materials\/[a-z0-9-]+\/card\.png$/.test(path)) return sendFile(res, join(ROOT, 'src', path));
     if (path.startsWith('/images/')) return sendFile(res, join(IMAGES, path.slice(8)));
     if (path === '/favicon.ico') return sendFile(res, join(ROOT, 'public', 'favicon.ico'));
     send(res, 404, { error: 'not found' });
@@ -648,7 +655,7 @@ if (oldMeta || (await portOpen(PORT))) {
 
 // エディタの元のファイルが束ねたものより新しければ（GitHub から新しい変更を取り込んだ後など）、作り直す
 const BUNDLE = join(HERE, 'dist', 'editor.js');
-const editorSources = [...readdirSync(HERE).filter((f) => f.endsWith('.js')).map((f) => join(HERE, f)), ...['figure-caption.mjs', 'toc.mjs', 'plain-text.mjs'].map((f) => join(ROOT, 'src', f))];
+const editorSources = [...readdirSync(HERE).filter((f) => f.endsWith('.js')).map((f) => join(HERE, f)), ...['figure-caption.mjs', 'toc.mjs', 'plain-text.mjs', 'feature.mjs', 'styles/feature-card.css'].map((f) => join(ROOT, 'src', f))];
 const hasBundle = existsSync(BUNDLE);
 if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDLE).mtimeMs)) {
   console.log('  エディタを準備しています…');
@@ -665,7 +672,9 @@ if (!hasBundle || editorSources.some((f) => statSync(f).mtimeMs > statSync(BUNDL
 // 更新日時では、入れ替えの後に古い画面で保存したときに見落とすので、中身の指紋を控えの隣に残して比べる。
 {
   const plugins = join(ROOT, 'src', 'plugins');
-  const files = ['astro.config.mjs', 'src/figure-caption.mjs', 'src/toc.mjs'].map((f) => join(ROOT, f)).concat(readdirSync(plugins).map((f) => join(plugins, f)));
+  // Feature カードの中身になる、資料と経済指標のページの文章と値
+  const pages = ['materials', 'indicators'].flatMap((d) => readdirSync(join(ROOT, 'src', d)).flatMap((n) => ['data.mjs', 'data.csv', 'card.png'].map((f) => join(ROOT, 'src', d, n, f)))).filter((f) => existsSync(f));
+  const files = ['astro.config.mjs', 'src/figure-caption.mjs', 'src/toc.mjs', 'src/feature.mjs', 'src/feature-card.mjs'].map((f) => join(ROOT, f)).concat(readdirSync(plugins).map((f) => join(plugins, f)), pages);
   const hash = createHash('sha256');
   for (const f of files) hash.update(readFileSync(f));
   const now = hash.digest('hex');

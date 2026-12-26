@@ -12,6 +12,15 @@ export const card = {
   label: 'ANNUAL ── 世界銀行・Penn World Table',
   text: '名目・実質の資本ストックと、名目・実質の投資額（総固定資本形成）。主要16か国、1990年から。',
 };
+// ほかのページや記事に出す Feature カードの折れ線（at(指標, 国) で値の列を取る）
+export const feature = {
+  text: '米国、中国、日本の名目投資額の推移',
+  lines: (at) => [
+    { label: '米国', color: 'var(--s1)', values: at('nominalInvestment', 'USA') },
+    { label: '中国', color: 'var(--s2)', values: at('nominalInvestment', 'CHN') },
+    { label: '日本', color: 'var(--s3)', values: at('nominalInvestment', 'JPN') },
+  ],
+};
 
 // 値の説明。値そのものは data.csv にある
 export const about = {

@@ -107,12 +107,11 @@ const refreshPlugin = $prose(() => new Plugin({
 
 export const tocPlugin = [remarkToc, tocSchema, tocView, refreshPlugin].flat();
 
-// 目次を、メニューを開いた空の行（文の途中なら、その段落の後ろ）に入れ、次の行にカーソルを移す
-function insertToc(view, kind) {
+// 目次などの部品を、メニューを開いた空の行（文の途中なら、その段落の後ろ）に入れ、次の行にカーソルを移す
+export function insertBlock(view, node) {
   const { state } = view;
   const { schema } = state;
   const { $from } = state.selection;
-  const node = schema.nodes[NAME].create({ kind });
   const tr = state.tr;
   const empty = $from.parent.type.name === 'paragraph' && (!$from.parent.content.size || $from.parent.textContent.startsWith('/'));
   let at;
@@ -141,6 +140,6 @@ const ICON = {
 export function buildTocMenu(builder) {
   const group = builder.getGroup('text');
   for (const kind of ['headings', 'figures']) {
-    group.addItem(`toc-${kind}`, { label: TOC_TITLE[kind], icon: ICON[kind], onRun: (ctx) => insertToc(ctx.get(editorViewCtx), kind) });
+    group.addItem(`toc-${kind}`, { label: TOC_TITLE[kind], icon: ICON[kind], onRun: (ctx) => { const view = ctx.get(editorViewCtx); insertBlock(view, view.state.schema.nodes[NAME].create({ kind })); } });
   }
 }

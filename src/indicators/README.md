@@ -14,7 +14,7 @@
 
 各フォルダの中身は3つです。
 
-- `data.mjs` …… どの値をどこから取るか、ページの名前、一覧に出すカードの文章
+- `data.mjs` …… どの値をどこから取るか、ページの名前、一覧に出すカードの文章、Feature カードの折れ線にする値（`feature`）
 - `data.csv` …… 保存した値。自動で更新されるので、手では直しません
 - `Page.astro` …… ページの見出し、説明文、グラフの置き方
 
@@ -58,7 +58,8 @@ npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける
 - `db.mjs` …… データベースの組み立て
 - `dataset.mjs` …… ページへの値の受け渡し
 - `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、人口、人口構成）
-- `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（GDP、GNI、人口、人口構成）
+- `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（GDP、GNI、人口、人口構成）。`<Feature page="とび先のフォルダ名" />` と書きます。
+  グラフは、とび先の `data.mjs` の `feature` から描きます。記事に入れるカード（管理画面の「/」→「Feature」）も同じです（`src/feature-card.mjs`）
 - `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）
 - `util.mjs` …… 日付や丸めの小さな道具
 

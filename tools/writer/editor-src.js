@@ -7,12 +7,13 @@ import { buildMenu, buildToolbar, caretPlugin } from './notes.js';
 import { buildMediaMenu, imageTitlePlugin, mediaPlugin } from './media.js';
 import { figureNumberPlugin, figureView, handCaptionPlugin, imageFoldSchema, tableTitleSchema, tableTitleView } from './figures.js';
 import { buildTocMenu, tocPlugin } from './toc.js';
+import { buildFeatureMenu, featurePlugin, loadFeatures } from './feature.js';
 import { attachResizer, currentNotes, extractNotes, injectNotes, restoreNotes, tableWidthsPlugin } from './table-notes.js';
 
 const JA = {
   [Crepe.Feature.Placeholder]: { text: '本文を書く（「/」で見出し・表・数式・脚注などを挿入）', mode: 'doc' },
   [Crepe.Feature.BlockEdit]: {
-    buildMenu: (b) => { buildMenu(b); buildTocMenu(b); buildMediaMenu(b); },
+    buildMenu: (b) => { buildMenu(b); buildTocMenu(b); buildMediaMenu(b); buildFeatureMenu(b); },
     textGroup: {
       label: '文章',
       text: { label: '本文' },
@@ -57,6 +58,7 @@ const JA = {
  */
 window.createEditor = async function createEditor(root, markdown, opts) {
   const upload = opts.upload;
+  await loadFeatures();
   const { markdown: body, notes } = extractNotes(markdown);
   const crepe = new Crepe({
     root,
@@ -78,7 +80,7 @@ window.createEditor = async function createEditor(root, markdown, opts) {
   if (opts.onChange) {
     crepe.on((l) => l.markdownUpdated((_ctx, md, prev) => { if (md !== prev) opts.onChange(); }));
   }
-  crepe.editor.use(imageTitlePlugin).use(handCaptionPlugin).use(imageFoldSchema).use(tableTitleSchema).use(figureView).use(tableTitleView).use(figureNumberPlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(tocPlugin).use(caretPlugin);
+  crepe.editor.use(imageTitlePlugin).use(handCaptionPlugin).use(imageFoldSchema).use(tableTitleSchema).use(figureView).use(tableTitleView).use(figureNumberPlugin).use(mediaPlugin(upload)).use(tableWidthsPlugin).use(tocPlugin).use(featurePlugin).use(caretPlugin);
   await crepe.create();
   const view = () => crepe.editor.action((ctx) => ctx.get(editorViewCtx));
   restoreNotes(view(), notes);

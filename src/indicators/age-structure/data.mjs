@@ -12,6 +12,18 @@ export const card = {
   label: 'ANNUAL ── 世界銀行',
   text: '年齢別の人口の推移を、10歳ごとと、年少・生産年齢・老年の3区分で、国と年齢を選んで比べる。主要16か国と世界、1950年から。',
 };
+// ほかのページや記事に出す Feature カードの折れ線（at(指標, 国) で値の列を取る）
+export const feature = {
+  text: '日本の0〜9歳と80歳以上が総人口に占める割合の推移',
+  lines: (at) => {
+    const bands = DECADE_KEYS.map((key) => at(key, 'JPN'));
+    const share = (band) => band.map((v, i) => (v == null ? null : v / bands.reduce((sum, b) => sum + (b[i] ?? 0), 0)));
+    return [
+      { label: '日本 0〜9歳', color: 'var(--s7)', values: share(bands[0]) },
+      { label: '日本 80歳以上', color: 'var(--s2)', values: share(bands[bands.length - 1]) },
+    ];
+  },
+};
 
 // 10歳ごと。世界銀行の5歳ごとの系列を2つずつ足す（公表が「80歳以上」までなので、最後はまとめて1つ）
 const DECADES = [

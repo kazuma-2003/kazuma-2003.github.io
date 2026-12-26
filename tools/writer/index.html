@@ -163,6 +163,23 @@
   .paper .milkdown .toc-box ul ul { padding-left: 1.5em; }
   .paper .milkdown .toc-box a { cursor: pointer; text-decoration: none; color: inherit; }
   .paper .milkdown .toc-box a:hover { text-decoration: underline; }
+  /* Feature カード（tools/writer/feature.js）。形は公開ページと同じ src/styles/feature-card.css、色はその明るい画面の色 */
+  .feature-card {
+    --paper-2: #eee7d8; --ink: #14213d; --ink-2: #3a4058; --muted: #6b6f80; --accent: #8a1c1c;
+    --line: rgba(20, 33, 61, .16); --rule: rgba(20, 33, 61, .55);
+    --display: 'Shippori Mincho', 'Yu Mincho', serif; --mono: 'IBM Plex Mono', Consolas, monospace;
+    --s1: #14213d; --s2: #b0352b; --s3: #1f6f68; --s7: #3a78c2; --s8: #d07a2a;
+  }
+  .paper .milkdown .feature-box .feature-card { margin: 1.2em 0; cursor: default; user-select: none; color: var(--ink); text-decoration: none; }
+  .paper .milkdown .feature-box .feature-card strong { color: inherit; }
+  .paper .milkdown .feature-box .feature-card:hover { transform: none; box-shadow: none; }
+  .paper .milkdown .feature-box.selected .feature-card { outline: 2px solid #1f3a5f; outline-offset: 3px; }
+  .paper .milkdown .feature-missing { margin: 1.2em 0; padding: .8em 1em; border: 1px dashed #a33; color: #a33; font-size: 14px; }
+  .feature-pick .dialog { max-width: 660px; max-height: 88vh; display: flex; flex-direction: column; }
+  .feature-list { overflow-y: auto; margin: 0 -6px 14px; padding: 0 6px; }
+  .feature-group { margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
+  .feature-list button { display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .feature-list .feature-card.in-article { margin: 4px 0; grid-template-columns: minmax(0, 1fr) minmax(0, 210px); }
   .paper .milkdown table.cw-fixed { table-layout: fixed; width: 100%; }
   .paper .milkdown table.cw-fixed th, .paper .milkdown table.cw-fixed td { overflow-wrap: anywhere; }
   /* 脚注：本文中の番号と、文書の最後の脚注の中身 */
