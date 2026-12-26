@@ -3,7 +3,13 @@ import Base from '../../layouts/Base.astro';
 import IndicatorChart from '../../components/IndicatorChart.astro';
 import { getDataset, pickIndicators } from '../shared/dataset.mjs';
 import * as page from './data.mjs';
-const data = pickIndicators(await getDataset(page), ['inflation']);
+const saved = await getDataset(page);
+const picked = pickIndicators(saved, ['inflation']);
+const data = picked && { ...picked, source: '総務省統計局（日本）、国際決済銀行（BIS）', sourceUrl: '#sources' };
+// 日本だけの、総合・コア・コアコアの比較
+const others = page.about.countries.map((c) => c.code).filter((c) => c !== 'JP');
+const japan = pickIndicators(saved, ['inflation', 'core', 'corecore'], others);
+if (japan) japan.indicators[0].label = '総合';
 ---
 <Base title="インフレ率 ── 経済指標">
   <section class="page-hero">
@@ -11,10 +17,34 @@ const data = pickIndicators(await getDataset(page), ['inflation']);
   </section>
   <section class="wrap data-page">
     <p class="data-lead">
-      インフレ率は、消費者物価指数の前年同月比です。預金金利・政策金利・短期金利・長期金利は<a href="/data/interest/">金利のページ</a>にあります。
+      インフレ率は、消費者物価指数の前年同月比です。日本は、値動きの大きい品目を除いた<a href="#japan-core">コアとコアコア</a>も載せています。
+      預金金利・政策金利・短期金利・長期金利は<a href="/data/interest/">金利のページ</a>にあります。
     </p>
     {data
       ? <IndicatorChart data={data} defaults={['JP', 'US', 'XM', 'GB']} csvName="inflation" />
       : <p class="empty">データを取得できませんでした。時間をおいて表示し直してください。</p>}
+    {japan && (
+      <section class="data-sub japan-core" id="japan-core">
+        <h2>日本のコアとコアコア</h2>
+        <p class="data-lead">
+          コアは「生鮮食品を除く総合」、コアコアは「生鮮食品及びエネルギーを除く総合」です。
+          天候や原油価格による一時的な動きを除いて、物価の基調を見るために使います。
+        </p>
+        <IndicatorChart data={japan} defaults={['JP']} countryView startView="country" csvName="inflation" />
+      </section>
+    )}
+    <section class="data-sub" id="sources">
+      <h2>出典</h2>
+      <p class="ind-source">
+        日本：総務省統計局「消費者物価指数」（2025年基準）の公表値。<a href="https://dashboard.e-stat.go.jp/" target="_blank" rel="noopener">統計ダッシュボード</a>から取得し、グラフと表に加工しています。<br />
+        ほかの国・地域：<a href="https://data.bis.org/topics/CPI" target="_blank" rel="noopener">国際決済銀行（BIS）</a>。<br />
+        このサービスは、統計ダッシュボードのAPI機能を使用していますが、サービスの内容は国によって保証されたものではありません。
+      </p>
+    </section>
   </section>
 </Base>
+
+<style>
+  /* 日本だけのグラフなので、見方と国を選ぶボタン、国の選び方の説明は出さない */
+  .japan-core :global(:is(.ind-views, .ind-countries, .ind-source)) { display: none; }
+</style>
