@@ -1,9 +1,11 @@
 // 表の直前の注記を読む（管理画面のエディタが書く。tools/writer/table-notes.js）。注記そのものは取り除く。
 // ・<!-- 列幅 30 70 -->：その表の列幅（%）にする
 // ・<!-- 表題 国別の利潤率 -->：表の下に「表１　国別の利潤率」とタイトルを付ける。番号は記事の上から順（src/figure-caption.mjs）
+// ・<!-- 行揃え 1:中央 3:右 -->：その行の文字の揃え方。列の揃え方より優先する（src/table-row-align.mjs）
 import { cleanCaption, figureLabel } from '../figure-caption.mjs';
+import { parseRowAligns } from '../table-row-align.mjs';
 
-const NOTE = /^\s*<!--\s*(列幅|表題)\s+([\s\S]*?)\s*-->\s*$/;
+const NOTE = /^\s*<!--\s*(列幅|表題|行揃え)\s+([\s\S]*?)\s*-->\s*$/;
 const isBlank = (n) => n?.type === 'text' && !n.value.trim();
 
 // 注記なら { 列幅: '30 70' } のように返す。続けて書かれた2つの注記が1つにまとまっていることもある。
@@ -23,6 +25,14 @@ function setWidths(table, text) {
   table.children.unshift({
     type: 'element', tagName: 'colgroup', properties: {},
     children: widths.map((w) => ({ type: 'element', tagName: 'col', properties: { style: `width:${Math.round((w / sum) * 1000) / 10}%` }, children: [] })),
+  });
+}
+
+function setRowAligns(table, text) {
+  const aligns = parseRowAligns(text);
+  const rows = table.children.flatMap((n) => (n.tagName === 'thead' || n.tagName === 'tbody' ? n.children.filter((r) => r.tagName === 'tr') : []));
+  rows.forEach((row, i) => {
+    if (aligns[i]) for (const cell of row.children) if (cell.type === 'element') cell.properties.align = aligns[i];
   });
 }
 
@@ -48,6 +58,7 @@ function walk(node, state) {
     if (isBlank(n)) { out.push(n); continue; }
     if (n.type === 'element' && n.tagName === 'table') {
       if (notes.列幅) setWidths(n, notes.列幅);
+      if (notes.行揃え) setRowAligns(n, notes.行揃え);
       const title = cleanCaption(notes.表題, '表');
       out.push(title ? withTitle(n, title, ++state.count) : n);
     } else {

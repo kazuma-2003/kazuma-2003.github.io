@@ -8,8 +8,10 @@
 import { $prose } from '@milkdown/kit/utils';
 import { Plugin } from '@milkdown/kit/prose/state';
 import { cleanCaption } from '../../src/figure-caption.mjs';
+import { formatRowAligns, parseRowAligns } from '../../src/table-row-align.mjs';
+import { rowAlignsOf, setRowAlign } from './row-align.js';
 
-const NOTE = /^\s*(?:>\s*)*<!--\s*(列幅|表題)\s+(.*?)\s*-->\s*$/;
+const NOTE = /^\s*(?:>\s*)*<!--\s*(列幅|表題|行揃え)\s+(.*?)\s*-->\s*$/;
 const ROW = /^\s*(?:>\s*)*\|/;
 const DELIM = /^\s*(?:>\s*)*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 const FENCE = /^\s*(?:>\s*)*(```|~~~)/;
@@ -29,15 +31,16 @@ function tableStarts(lines) {
   return starts;
 }
 
-// 読み込み：注記を取り除き、表ごとの { widths, title }（無ければ null と空文字）を返す
+// 読み込み：注記を取り除き、表ごとの { widths, title, rows }（無ければ null と空文字と空の配列）を返す
 export function extractNotes(markdown) {
   const lines = markdown.split('\n');
   const notes = [];
   const drop = new Set();
   for (const i of tableStarts(lines)) {
-    const note = { widths: null, title: '' };
+    const note = { widths: null, title: '', rows: [] };
     for (let j = i - 1, m; (m = (lines[j] ?? '').match(NOTE)); j--) {
       if (m[1] === '列幅') note.widths = m[2].split(/\s+/).map(Number).filter((x) => x > 0);
+      else if (m[1] === '行揃え') note.rows = parseRowAligns(m[2]);
       else note.title = cleanCaption(m[2], '表');
       drop.add(j);
     }
@@ -46,16 +49,18 @@ export function extractNotes(markdown) {
   return { markdown: lines.filter((_, i) => !drop.has(i)).join('\n'), notes };
 }
 
-// 保存：表ごとの列幅とタイトルを注記として表の直前に書き込む
+// 保存：表ごとの列幅・タイトル・行の揃え方を注記として表の直前に書き込む
 export function injectNotes(markdown, notes) {
   const lines = markdown.split('\n');
   const starts = tableStarts(lines);
   for (let k = starts.length - 1; k >= 0; k--) {
-    const { widths, title } = notes[k] ?? {};
+    const { widths, title, rows } = notes[k] ?? {};
     const quote = lines[starts[k]].match(/^\s*(?:>\s*)*/)[0];
     const add = [];
     const safe = cleanCaption(title, '表').replace(/--+>/g, '→').replace(/\s+/g, (x) => (x.includes('\n') ? ' ' : x)); // 注記の終わりの記号と改行は書けない
     if (safe) add.push(`${quote}<!-- 表題 ${safe} -->`);
+    const aligns = formatRowAligns(rows);
+    if (aligns) add.push(`${quote}<!-- 行揃え ${aligns} -->`);
     if (widths) add.push(`${quote}<!-- 列幅 ${widths.join(' ')} -->`);
     lines.splice(starts[k], 0, ...add);
   }
@@ -207,18 +212,33 @@ export function attachResizer(root, getView, onChange) {
   }, true);
 }
 
-// 読み込み直後に、注記から取り出した列幅とタイトルを表に入れる（履歴には残さない）
+// 読み込み直後に、注記から取り出した列幅・タイトル・行の揃え方を表に入れる（履歴には残さない）
 export function restoreNotes(view, notes) {
   const tables = tablesOf(view.state.doc);
   const tr = view.state.tr;
   tables.forEach((t, k) => {
-    const { widths, title } = notes[k] ?? {};
+    const { widths, title, rows } = notes[k] ?? {};
     if (widths && widths.length === t.node.firstChild.childCount) applyWidths(tr, t.node, t.pos, widths);
     if (title) tr.setNodeAttribute(t.pos, 'title', title);
+    if (rows?.length) t.node.forEach((row, offset, i) => { if (rows[i]) setRowAlign(tr, row, t.pos + 1 + offset, rows[i]); });
   });
   if (tr.docChanged) view.dispatch(tr.setMeta('addToHistory', false));
 }
 
 export function currentNotes(view) {
-  return tablesOf(view.state.doc).map((t) => ({ widths: t.widths, title: t.node.attrs.title }));
+  return tablesOf(view.state.doc).map((t) => ({ widths: t.widths, title: t.node.attrs.title, rows: rowAlignsOf(t.node) }));
 }
+
+// 注記に書くもの（列幅・タイトル・行の揃え方）だけが変わったときも、未保存と知らせる（本文の Markdown は変わらないため）
+export const notesWatchPlugin = (onChange) => $prose(() => new Plugin({
+  view(view) {
+    let last = JSON.stringify(currentNotes(view));
+    return {
+      update(v, prev) {
+        if (v.state.doc.eq(prev.doc)) return;
+        const now = JSON.stringify(currentNotes(v));
+        if (now !== last) { last = now; onChange(); }
+      },
+    };
+  },
+}));

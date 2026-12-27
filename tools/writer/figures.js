@@ -8,6 +8,7 @@ import { tableSchema } from '@milkdown/kit/preset/gfm';
 import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
 import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
 import { $prose, $remark, $view } from '@milkdown/kit/utils';
+import { addRowAlignButtons } from './row-align.js';
 import { addFold, cleanCaption, figureLabel, FOLD_MIN, handCaption, isFolded, stripFold } from '../../src/figure-caption.mjs';
 
 // 文書の中の、タイトルのある図と表を順に（図表の目次にも使う）
@@ -204,10 +205,11 @@ export const figureView = $view(imageFoldSchema.node, () => (node, view, getPos,
   };
 });
 
-// 表の枠の下に記入欄を足す
+// 表の枠の下に記入欄を、行のつまみに揃え方のボタンを足す
 export const tableTitleView = $view(tableTitleSchema.node, () => (node, view, getPos, decorations) => {
   const base = tableBlockView.view(node, view, getPos);
   const { row, show } = titleRow({ kind: '表', attr: 'title', placeholder: '表のタイトルを書く（番号は自動で付きます）', leave: leaveTitle, view, getPos });
+  addRowAlignButtons(base.dom, view);
   base.dom.append(row);
   show(node, decorations);
   let current = node;

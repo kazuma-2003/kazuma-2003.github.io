@@ -180,6 +180,13 @@
   .feature-group { margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
   .feature-list button { display: block; width: 100%; margin: 0 0 12px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
   .feature-list .feature-card.in-article { margin: 4px 0; grid-template-columns: minmax(0, 1fr) minmax(0, 210px); }
+  /* 行ごとの揃え方（tools/writer/row-align.js）。列の揃え方より優先する。ボタンの並びは、紙の外へはみ出さないように右へ伸ばす */
+  .paper .milkdown [data-row-align="left"] { text-align: left !important; }
+  .paper .milkdown [data-row-align="center"] { text-align: center !important; }
+  .paper .milkdown [data-row-align="right"] { text-align: right !important; }
+  .paper .milkdown [data-role="row-drag-handle"] .button-group { left: 0; transform: none; }
+  .paper .milkdown .button-group button[aria-pressed="true"] { background: var(--crepe-color-selected); }
+  .paper .milkdown .button-group.no-delete button:last-child { display: none; }
   .paper .milkdown table.cw-fixed { table-layout: fixed; width: 100%; }
   .paper .milkdown table.cw-fixed th, .paper .milkdown table.cw-fixed td { overflow-wrap: anywhere; }
   /* 脚注：本文中の番号と、文書の最後の脚注の中身 */
