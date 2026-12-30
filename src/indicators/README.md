@@ -60,7 +60,7 @@ npm run sql      # indicators.sqlite を作る（SQLite のソフトで開ける
 - `worldbank.mjs` …… 世界銀行からの取得（GDP、GNI、人口、人口構成）
 - `Feature.astro` …… 見出しの右に置く、別のページへのグラフ付きのカード（GDP、GNI、人口、人口構成）。`<Feature page="とび先のフォルダ名" />` と書きます。
   グラフは、とび先の `data.mjs` の `feature` から描きます。記事に入れるカード（管理画面の「/」→「Feature」）も同じです（`src/feature-card.mjs`）
-- `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）。日本のインフレ率は総務省統計局から取るので、`inflation/data.mjs` にあります
+- `bis.mjs` …… 国際決済銀行からの取得（インフレ率、金利）。API が止まっているときは、公式の一括ファイルから取ります。日本のインフレ率は総務省統計局から取るので、`inflation/data.mjs` にあります
 - `util.mjs` …… 日付や丸めの小さな道具
 
 グラフと表の部品は `src/components/IndicatorChart.astro` と `src/scripts/indicator-chart.ts` です。

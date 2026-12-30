@@ -63,7 +63,7 @@ export async function fetchData() {
     return null;
   };
   const [bis, stat] = await Promise.all([
-    bisSeries('WS_LONG_CPI', (a) => `M.${a}.771`).catch(saved('BIS')), // 消費者物価指数の前年同月比（%）
+    bisSeries('WS_LONG_CPI', '771').catch(saved('BIS')), // 消費者物価指数の前年同月比（%）
     japanCpi().catch(saved('日本')),
   ]);
   const cpi = bis ?? savedValues('inflation');

@@ -1,6 +1,6 @@
 // 金利のページのデータ（月次）。日本銀行、国際決済銀行（BIS）、IMF、FRED、欧州中央銀行（ECB）、カナダ銀行、
 // ブラジル中央銀行、中国外貨取引センター、インドネシア銀行から取る。
-import { BIS, BIS_FROM, bisSeries, monthlyDataset } from '../shared/bis.mjs';
+import { BIS, BIS_AREAS, BIS_FROM, bisSeries, monthlyDataset } from '../shared/bis.mjs';
 import { readRows } from '../shared/store.mjs';
 import { lastMonth, monthsUntil, pad } from '../shared/util.mjs';
 
@@ -198,7 +198,11 @@ const RATE_SOURCES = [
 
 export async function fetchData() {
   const [policy, ...parts] = await Promise.all([
-    bisSeries('WS_CBPOL', (a) => `M.${a}`), // 政策金利（月末時点、%）
+    // 政策金利（月末時点、%）。BIS に繋がらない日も、ほかの金利は更新する
+    bisSeries('WS_CBPOL').catch((e) => {
+      console.warn(`[indicators] BIS から取得できなかったため、保存してある値を使います：${e.message}`);
+      return new Map(Object.entries(savedRates(BIS_AREAS.map(([a]) => ['policy', a])).policy ?? {}));
+    }),
     // 金利の出どころは多いので、1つに繋がらなくても全体は止めず、そこだけ保存してある値を使う
     ...RATE_SOURCES.map((s) => s.get().catch((e) => {
       console.warn(`[indicators] ${s.name} から取得できなかったため、保存してある値を使います：${e.message}`);
